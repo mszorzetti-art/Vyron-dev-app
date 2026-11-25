@@ -1,0 +1,11 @@
+{
+  "name": "vyron-flutter-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node -e \"console.log('Vyron Flutter Android workspace ready in vyron_flutter/')\""
+  }
+}
