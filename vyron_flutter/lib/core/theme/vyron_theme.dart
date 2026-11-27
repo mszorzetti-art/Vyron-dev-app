@@ -162,13 +162,50 @@ abstract final class VyronTheme {
           backgroundColor: VyronColors.electricCobalt,
           foregroundColor: Colors.white,
           elevation: 0,
+          minimumSize: const Size(0, 42),
+          textStyle: const TextStyle(
+            fontFamily: VyronTypography.sans,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 42),
+          foregroundColor: palette.textPrimary,
+          side: BorderSide(color: palette.border),
           textStyle: const TextStyle(
             fontFamily: VyronTypography.sans,
             fontWeight: FontWeight.w500,
             fontSize: 13,
           ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: palette.sidebarBackground,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: VyronColors.electricCobalt.withValues(
+          alpha: isDark ? 0.18 : 0.12,
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontFamily: VyronTypography.sans,
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? palette.cobaltText : palette.textMuted,
+          );
+        }),
       ),
       extensions: [palette],
     );

@@ -24,7 +24,7 @@ class VyronPageHeader extends StatelessWidget {
     final palette = context.vyronColors;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: palette.panelBorder)),
       ),
@@ -38,10 +38,10 @@ class VyronPageHeader extends StatelessWidget {
               Text(
                 title,
                 style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(fontSize: isWide ? 26 : 22, letterSpacing: -0.4),
+                    ?.copyWith(fontSize: isWide ? 24 : 20, letterSpacing: -0.4),
               ),
               if (subtitle != null && subtitle!.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 680),
                   child: Text(
@@ -81,7 +81,7 @@ class VyronPageHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               titleBlock,
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 8, children: actions),
             ],
           );
@@ -93,7 +93,7 @@ class VyronPageHeader extends StatelessWidget {
 
 enum VyronPanelPadding { none, sm, md, lg }
 
-/// Painel arquitetônico Vyron com borda de 1px e cantos de 8px.
+/// Painel arquitetônico Vyron com borda de 1px e cantos de 12px.
 class VyronSurfacePanel extends StatelessWidget {
   const VyronSurfacePanel({
     super.key,
@@ -114,8 +114,8 @@ class VyronSurfacePanel extends StatelessWidget {
     final edgeInsets = switch (padding) {
       VyronPanelPadding.none => EdgeInsets.zero,
       VyronPanelPadding.sm => const EdgeInsets.all(14),
-      VyronPanelPadding.md => const EdgeInsets.all(18),
-      VyronPanelPadding.lg => const EdgeInsets.all(22),
+      VyronPanelPadding.md => const EdgeInsets.all(16),
+      VyronPanelPadding.lg => const EdgeInsets.all(20),
     };
 
     return Container(
@@ -123,7 +123,7 @@ class VyronSurfacePanel extends StatelessWidget {
       padding: edgeInsets,
       decoration: BoxDecoration(
         color: backgroundColor ?? palette.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor ?? palette.panelBorder),
       ),
       child: child,

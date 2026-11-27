@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../application/state/vyron_access_notifier.dart';
 import '../../application/state/vyron_state_notifier.dart';
@@ -19,11 +19,13 @@ class _NavItemSpec {
     required this.module,
     required this.labelKey,
     required this.icon,
+    this.descKey,
   });
 
   final NavModule module;
   final String labelKey;
   final IconData icon;
+  final String? descKey;
 }
 
 class _NavGroupSpec {
@@ -40,7 +42,7 @@ const List<_NavGroupSpec> _navGroups = [
       _NavItemSpec(
         module: NavModule.overview,
         labelKey: 'nav.overview',
-        icon: Icons.dashboard_outlined,
+        icon: Icons.home_outlined,
       ),
       _NavItemSpec(
         module: NavModule.brands,
@@ -55,7 +57,7 @@ const List<_NavGroupSpec> _navGroups = [
       _NavItemSpec(
         module: NavModule.content,
         labelKey: 'nav.content',
-        icon: Icons.description_outlined,
+        icon: Icons.article_outlined,
       ),
       _NavItemSpec(
         module: NavModule.channels,
@@ -106,6 +108,69 @@ const List<_NavGroupSpec> _navGroups = [
   ),
 ];
 
+/// Secondary destinations organized by category inside mobile's "More" hub.
+/// Primary destinations (Overview, Products, Content, Finance) live exclusively
+/// on the persistent bottom navigation bar so there is zero navigation duplication.
+const List<_NavGroupSpec> _mobileMoreGroups = [
+  _NavGroupSpec(
+    labelKey: 'nav.more.groupEcosystem',
+    items: [
+      _NavItemSpec(
+        module: NavModule.brands,
+        labelKey: 'nav.brands',
+        descKey: 'nav.more.desc.brands',
+        icon: Icons.layers_outlined,
+      ),
+      _NavItemSpec(
+        module: NavModule.channels,
+        labelKey: 'nav.channels',
+        descKey: 'nav.more.desc.channels',
+        icon: Icons.sensors_outlined,
+      ),
+      _NavItemSpec(
+        module: NavModule.analytics,
+        labelKey: 'nav.analytics',
+        descKey: 'nav.more.desc.analytics',
+        icon: Icons.bar_chart_outlined,
+      ),
+    ],
+  ),
+  _NavGroupSpec(
+    labelKey: 'nav.more.groupControl',
+    items: [
+      _NavItemSpec(
+        module: NavModule.automations,
+        labelKey: 'nav.automations',
+        descKey: 'nav.more.desc.automations',
+        icon: Icons.smart_toy_outlined,
+      ),
+      _NavItemSpec(
+        module: NavModule.activity,
+        labelKey: 'nav.activity',
+        descKey: 'nav.more.desc.activity',
+        icon: Icons.timeline_outlined,
+      ),
+    ],
+  ),
+  _NavGroupSpec(
+    labelKey: 'nav.more.groupSystem',
+    items: [
+      _NavItemSpec(
+        module: NavModule.notifications,
+        labelKey: 'nav.notifications',
+        descKey: 'nav.more.desc.notifications',
+        icon: Icons.notifications_outlined,
+      ),
+      _NavItemSpec(
+        module: NavModule.settings,
+        labelKey: 'nav.settings',
+        descKey: 'nav.more.desc.settings',
+        icon: Icons.settings_outlined,
+      ),
+    ],
+  ),
+];
+
 String moduleLabelKey(NavModule module) {
   return switch (module) {
     NavModule.overview => 'nav.overview',
@@ -124,9 +189,10 @@ String moduleLabelKey(NavModule module) {
 
 enum _OwnerMenuAction { lock, settings, logout }
 
-/// Shell adaptativo oficial do Vyron:
-/// - Desktop/Tablet (>= 960px): Sidebar fixa lateral 248px + Top Header + Área principal.
-/// - Mobile (< 960px): Drawer completo + Top Header + Barra inferior de 5 destinos.
+/// Responsive Vyron shell:
+/// - Desktop/Tablet (>= 960px): Fixed 248px sidebar + Top header + Workspace.
+/// - Mobile (< 960px): Unified bottom navigation bar (Overview, Products, Content, Finance, More)
+///   paired with a categorized More hub bottom sheet and a calm, decluttered top header.
 class AdaptiveShell extends ConsumerStatefulWidget {
   const AdaptiveShell({
     super.key,
@@ -142,18 +208,14 @@ class AdaptiveShell extends ConsumerStatefulWidget {
 }
 
 class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-
-  void _navigateAndCloseDrawer(NavModule module) {
-    widget.onNavigateModule(module);
-    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-      Navigator.of(context).pop();
-    }
-  }
-
   List<String> _buildBreadcrumbs(VyronAppState appState, UiLanguage lang) {
     final items = <String>[
-      translate(lang, moduleLabelKey(appState.activeModule)),
+      translate(
+        lang,
+        appState.activeModule == NavModule.overview
+            ? 'nav.homeShort'
+            : moduleLabelKey(appState.activeModule),
+      ),
     ];
     final domain = appState.domain;
 
@@ -194,14 +256,75 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     UiLanguage lang,
     String ownerName,
   ) async {
-    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-      Navigator.of(context).pop();
-    }
     await showSystemControlModal(
       context: context,
       mode: mode,
       language: lang,
       initialActor: ownerName,
+    );
+  }
+
+  Future<void> _openMoreHubSheet(
+    VyronAppState appState, {
+    required int unreadCount,
+    required int pendingApprovals,
+  }) async {
+    final domain = appState.domain;
+    final lang = domain.settings.uiLanguage;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) {
+        return _VyronMoreHubSheet(
+          activeModule: appState.activeModule,
+          language: lang,
+          settings: domain.settings,
+          systemControl: domain.systemControl,
+          unreadCount: unreadCount,
+          pendingApprovals: pendingApprovals,
+          onSelectModule: (module) {
+            Navigator.of(sheetContext).pop();
+            widget.onNavigateModule(module);
+          },
+          onOpenControlModal: (mode) {
+            Navigator.of(sheetContext).pop();
+            _openControlModal(mode, lang, domain.settings.ownerName);
+          },
+          onLock: () {
+            Navigator.of(sheetContext).pop();
+            ref.read(vyronAccessProvider.notifier).lock(LockReason.manual);
+          },
+          onLogout: () {
+            Navigator.of(sheetContext).pop();
+            ref.read(vyronAccessProvider.notifier).logout();
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openMobileScopeSheet(VyronAppState appState) async {
+    final lang = appState.domain.settings.uiLanguage;
+    final brands = appState.domain.brands;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) {
+        return _VyronMobileScopeSheet(
+          language: lang,
+          brands: brands,
+          selectedBrandId: appState.globalBrandFilter,
+          selectedPeriod: appState.globalPeriodFilter,
+          onBrandChanged: (id) {
+            ref.read(vyronStateProvider.notifier).setGlobalBrandFilter(id);
+          },
+          onPeriodChanged: (period) {
+            ref.read(vyronStateProvider.notifier).setGlobalPeriodFilter(period);
+          },
+        );
+      },
     );
   }
 
@@ -230,45 +353,28 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       systemControl: domain.systemControl,
       unreadCount: unreadCount,
       pendingApprovals: pendingApprovals,
-      showCloseButton: !isWide,
-      onCloseDrawer: () => Navigator.of(context).pop(),
-      onSelectModule: _navigateAndCloseDrawer,
+      onSelectModule: widget.onNavigateModule,
       onOpenControlModal: (mode) =>
           _openControlModal(mode, lang, domain.settings.ownerName),
-      onLock: () {
-        if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-          Navigator.of(context).pop();
-        }
-        ref.read(vyronAccessProvider.notifier).lock(LockReason.manual);
-      },
-      onLogout: () {
-        if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-          Navigator.of(context).pop();
-        }
-        ref.read(vyronAccessProvider.notifier).logout();
-      },
+      onLock: () =>
+          ref.read(vyronAccessProvider.notifier).lock(LockReason.manual),
+      onLogout: () => ref.read(vyronAccessProvider.notifier).logout(),
     );
 
     return Scaffold(
-      key: _scaffoldKey,
       backgroundColor: palette.background,
-      drawer: isWide
-          ? null
-          : Drawer(
-              width: 268,
-              backgroundColor: palette.sidebarBackground,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.zero,
-              ),
-              child: SafeArea(child: sidebar),
-            ),
       bottomNavigationBar: isWide
           ? null
           : _VyronMobileBottomNav(
               activeModule: appState.activeModule,
               language: lang,
+              moreAttentionCount: unreadCount + pendingApprovals,
               onSelectModule: widget.onNavigateModule,
-              onOpenMenu: () => _scaffoldKey.currentState?.openDrawer(),
+              onOpenMore: () => _openMoreHubSheet(
+                appState,
+                unreadCount: unreadCount,
+                pendingApprovals: pendingApprovals,
+              ),
             ),
       body: SafeArea(
         bottom: false,
@@ -294,6 +400,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                   _VyronTopHeader(
                     isWide: isWide,
                     showBrandInHeader: showBrandInHeader,
+                    activeModule: appState.activeModule,
                     breadcrumbs: breadcrumbs,
                     brands: domain.brands,
                     globalBrandFilter: appState.globalBrandFilter,
@@ -302,9 +409,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                     language: lang,
                     ownerName: domain.settings.ownerName,
                     unreadCount: unreadCount,
-                    onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
                     onNavigateRootModule: () =>
                         widget.onNavigateModule(appState.activeModule),
+                    onOpenMobileScope: () => _openMobileScopeSheet(appState),
                     onBrandChanged: (id) => ref
                         .read(vyronStateProvider.notifier)
                         .setGlobalBrandFilter(id),
@@ -365,8 +472,6 @@ class _VyronSidebarContent extends StatelessWidget {
     required this.systemControl,
     required this.unreadCount,
     required this.pendingApprovals,
-    required this.showCloseButton,
-    required this.onCloseDrawer,
     required this.onSelectModule,
     required this.onOpenControlModal,
     required this.onLock,
@@ -379,8 +484,6 @@ class _VyronSidebarContent extends StatelessWidget {
   final SystemControlState systemControl;
   final int unreadCount;
   final int pendingApprovals;
-  final bool showCloseButton;
-  final VoidCallback onCloseDrawer;
   final ValueChanged<NavModule> onSelectModule;
   final ValueChanged<SystemControlModalMode> onOpenControlModal;
   final VoidCallback onLock;
@@ -410,33 +513,21 @@ class _VyronSidebarContent extends StatelessWidget {
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: palette.panelBorder)),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                InkWell(
-                  onTap: () => onSelectModule(NavModule.overview),
-                  borderRadius: BorderRadius.circular(6),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4),
-                    child: VyronWordmark(
-                      markSize: 22,
-                      fontSize: 13,
-                      variant: VyronMarkVariant.cobalt,
-                      framed: true,
-                    ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InkWell(
+                onTap: () => onSelectModule(NavModule.overview),
+                borderRadius: BorderRadius.circular(6),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: VyronWordmark(
+                    markSize: 22,
+                    fontSize: 13,
+                    variant: VyronMarkVariant.cobalt,
+                    framed: true,
                   ),
                 ),
-                if (showCloseButton)
-                  IconButton(
-                    tooltip: translate(language, 'nav.closeNavAria'),
-                    onPressed: onCloseDrawer,
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 18,
-                      color: palette.textMuted,
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
           Expanded(
@@ -815,6 +906,7 @@ class _VyronTopHeader extends StatelessWidget {
   const _VyronTopHeader({
     required this.isWide,
     required this.showBrandInHeader,
+    required this.activeModule,
     required this.breadcrumbs,
     required this.brands,
     required this.globalBrandFilter,
@@ -823,8 +915,8 @@ class _VyronTopHeader extends StatelessWidget {
     required this.language,
     required this.ownerName,
     required this.unreadCount,
-    required this.onOpenDrawer,
     required this.onNavigateRootModule,
+    required this.onOpenMobileScope,
     required this.onBrandChanged,
     required this.onPeriodChanged,
     required this.onToggleTheme,
@@ -836,6 +928,7 @@ class _VyronTopHeader extends StatelessWidget {
 
   final bool isWide;
   final bool showBrandInHeader;
+  final NavModule activeModule;
   final List<String> breadcrumbs;
   final List<Brand> brands;
   final String globalBrandFilter;
@@ -844,8 +937,8 @@ class _VyronTopHeader extends StatelessWidget {
   final UiLanguage language;
   final String ownerName;
   final int unreadCount;
-  final VoidCallback onOpenDrawer;
   final VoidCallback onNavigateRootModule;
+  final VoidCallback onOpenMobileScope;
   final ValueChanged<String> onBrandChanged;
   final ValueChanged<PeriodFilter> onPeriodChanged;
   final VoidCallback onToggleTheme;
@@ -854,45 +947,188 @@ class _VyronTopHeader extends StatelessWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback onLogout;
 
+  String _mobileScopeLabel() {
+    if (globalBrandFilter == 'all') {
+      return '${language == UiLanguage.enUS ? 'All' : 'Marcas'} · ${globalPeriodFilter.wire}';
+    }
+    for (final b in brands) {
+      if (b.id == globalBrandFilter) {
+        return '${b.name.split(' ').first} · ${globalPeriodFilter.wire}';
+      }
+    }
+    return globalPeriodFilter.wire;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = context.vyronColors;
     final isDark = themeMode == VyronThemeMode.dark;
+
+    if (!isWide) {
+      // Calm, decluttered mobile top header: context title + compact scope pill + theme + notifications.
+      // No hamburger menu, no redundant navigation triggers, no cramped owner dropdown.
+      final hasEntityCrumb = breadcrumbs.length > 1;
+      return Container(
+        key: const Key('vyron-top-header'),
+        height: 52,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: palette.background,
+          border: Border(bottom: BorderSide(color: palette.panelBorder)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: hasEntityCrumb
+                  ? InkWell(
+                      onTap: onNavigateRootModule,
+                      borderRadius: BorderRadius.circular(6),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 14,
+                              color: palette.textMuted,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                breadcrumbs.last,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: VyronTypography.display,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: palette.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : Row(
+                      children: [
+                        if (activeModule == NavModule.overview) ...[
+                          const VyronMark(
+                            size: 20,
+                            variant: VyronMarkVariant.cobalt,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Vyron',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: VyronTypography.display,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.4,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          Flexible(
+                            child: Text(
+                              breadcrumbs.first,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: VyronTypography.display,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              key: const Key('vyron-mobile-scope-btn'),
+              onTap: onOpenMobileScope,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: palette.panelBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.tune_rounded,
+                      size: 13,
+                      color: palette.cobaltText,
+                    ),
+                    const SizedBox(width: 5),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112),
+                      child: Text(
+                        _mobileScopeLabel(),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: VyronTypography.mono,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: palette.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            _MobileHeaderIconButton(
+              key: const Key('vyron-theme-toggle-btn'),
+              tooltip: translate(
+                language,
+                isDark ? 'nav.theme.toLight' : 'nav.theme.toDark',
+              ),
+              onTap: onToggleTheme,
+              icon: isDark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            const SizedBox(width: 4),
+            _MobileHeaderIconButton(
+              key: const Key('vyron-header-notifications-btn'),
+              tooltip: translate(language, 'nav.notificationsAria', {
+                'count': unreadCount,
+              }),
+              onTap: onOpenNotifications,
+              icon: Icons.notifications_outlined,
+              badgeCount: unreadCount,
+            ),
+          ],
+        ),
+      );
+    }
+
     final showThemeText = MediaQuery.sizeOf(context).width >= 600;
     final showOwnerName = MediaQuery.sizeOf(context).width >= 600;
 
     return Container(
       key: const Key('vyron-top-header'),
-      height: isWide ? 56 : 54,
-      padding: EdgeInsets.symmetric(horizontal: isWide ? 20 : 10),
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: palette.background,
         border: Border(bottom: BorderSide(color: palette.panelBorder)),
       ),
       child: Row(
         children: [
-          if (!isWide) ...[
-            SizedBox(
-              width: 36,
-              height: 36,
-              child: IconButton(
-                key: const Key('vyron-open-drawer-btn'),
-                tooltip: translate(language, 'nav.openNavAria'),
-                onPressed: onOpenDrawer,
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.menu_rounded,
-                  size: 20,
-                  color: palette.textMuted,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-          ],
           Expanded(
             child: _BreadcrumbBar(
-              showPrefix: MediaQuery.sizeOf(context).width >= 600,
+              showPrefix: true,
               items: breadcrumbs,
               onTapFirst: onNavigateRootModule,
             ),
@@ -905,13 +1141,13 @@ class _VyronTopHeader extends StatelessWidget {
             compact: !showBrandInHeader,
             onChanged: onBrandChanged,
           ),
-          SizedBox(width: showBrandInHeader ? 8 : 4),
+          const SizedBox(width: 8),
           _PeriodDropdownBox(
             selected: globalPeriodFilter,
             compact: !showBrandInHeader,
             onChanged: onPeriodChanged,
           ),
-          SizedBox(width: showBrandInHeader ? 6 : 4),
+          const SizedBox(width: 6),
           _HeaderPillButton(
             key: const Key('vyron-theme-toggle-btn'),
             tooltip: translate(
@@ -946,7 +1182,7 @@ class _VyronTopHeader extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(width: showBrandInHeader ? 6 : 4),
+          const SizedBox(width: 6),
           _HeaderPillButton(
             key: const Key('vyron-header-notifications-btn'),
             tooltip: translate(language, 'nav.notificationsAria', {
@@ -1138,6 +1374,57 @@ class _VyronTopHeader extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MobileHeaderIconButton extends StatelessWidget {
+  const _MobileHeaderIconButton({
+    super.key,
+    required this.tooltip,
+    required this.onTap,
+    required this.icon,
+    this.badgeCount = 0,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+  final IconData icon;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(icon, size: 20, color: palette.textPrimary),
+              if (badgeCount > 0)
+                Positioned(
+                  right: 7,
+                  top: 7,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: VyronColors.electricCobalt,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: palette.background, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1473,7 +1760,7 @@ class _HaltedSystemBanner extends StatelessWidget {
                   ? VyronColors.crimson
                   : VyronColors.crimsonLightButton,
               foregroundColor: Colors.white,
-              minimumSize: const Size(0, 32),
+              minimumSize: const Size(0, 34),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
             child: Text(
@@ -1491,14 +1778,16 @@ class _VyronMobileBottomNav extends StatelessWidget {
   const _VyronMobileBottomNav({
     required this.activeModule,
     required this.language,
+    required this.moreAttentionCount,
     required this.onSelectModule,
-    required this.onOpenMenu,
+    required this.onOpenMore,
   });
 
   final NavModule activeModule;
   final UiLanguage language;
+  final int moreAttentionCount;
   final ValueChanged<NavModule> onSelectModule;
-  final VoidCallback onOpenMenu;
+  final VoidCallback onOpenMore;
 
   int get _selectedIndex {
     return switch (activeModule) {
@@ -1513,7 +1802,6 @@ class _VyronMobileBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.vyronColors;
-    final en = language == UiLanguage.enUS;
 
     return Container(
       decoration: BoxDecoration(
@@ -1521,7 +1809,7 @@ class _VyronMobileBottomNav extends StatelessWidget {
         border: Border(top: BorderSide(color: palette.panelBorder)),
       ),
       child: NavigationBar(
-        height: 62,
+        height: 60,
         backgroundColor: palette.sidebarBackground,
         surfaceTintColor: Colors.transparent,
         indicatorColor: VyronColors.electricCobalt.withValues(alpha: 0.16),
@@ -1538,54 +1826,611 @@ class _VyronMobileBottomNav extends StatelessWidget {
             case 3:
               onSelectModule(NavModule.finance);
             case 4:
-              onOpenMenu();
+              onOpenMore();
           }
         },
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.dashboard_outlined, size: 20),
+            icon: const Icon(
+              Icons.home_outlined,
+              key: Key('vyron-bottom-nav-overview'),
+              size: 20,
+            ),
             selectedIcon: const Icon(
-              Icons.dashboard_rounded,
+              Icons.home_rounded,
+              key: Key('vyron-bottom-nav-overview'),
               size: 20,
               color: VyronColors.electricCobalt,
             ),
-            label: translate(language, 'nav.overview'),
+            label: translate(language, 'nav.homeShort'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.inventory_2_outlined, size: 20),
+            icon: const Icon(
+              Icons.inventory_2_outlined,
+              key: Key('vyron-bottom-nav-products'),
+              size: 20,
+            ),
             selectedIcon: const Icon(
               Icons.inventory_2_rounded,
+              key: Key('vyron-bottom-nav-products'),
               size: 20,
               color: VyronColors.electricCobalt,
             ),
-            label: en ? 'Products' : 'Produtos',
+            label: translate(language, 'nav.productsShort'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.description_outlined, size: 20),
+            icon: const Icon(
+              Icons.article_outlined,
+              key: Key('vyron-bottom-nav-content'),
+              size: 20,
+            ),
             selectedIcon: const Icon(
-              Icons.description_rounded,
+              Icons.article_rounded,
+              key: Key('vyron-bottom-nav-content'),
               size: 20,
               color: VyronColors.electricCobalt,
             ),
-            label: en ? 'Content' : 'Conteúdo',
+            label: translate(language, 'nav.contentShort'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.account_balance_wallet_outlined, size: 20),
+            icon: const Icon(
+              Icons.account_balance_wallet_outlined,
+              key: Key('vyron-bottom-nav-finance'),
+              size: 20,
+            ),
             selectedIcon: const Icon(
               Icons.account_balance_wallet_rounded,
+              key: Key('vyron-bottom-nav-finance'),
               size: 20,
               color: VyronColors.electricCobalt,
             ),
-            label: translate(language, 'nav.finance'),
+            label: translate(language, 'nav.financeShort'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.menu_rounded, size: 20),
-            selectedIcon: Icon(
-              Icons.menu_rounded,
-              size: 20,
-              color: VyronColors.electricCobalt,
+          NavigationDestination(
+            icon: _MoreNavIcon(
+              key: const Key('vyron-bottom-nav-more'),
+              selected: false,
+              showDot: moreAttentionCount > 0,
             ),
-            label: 'Menu',
+            selectedIcon: _MoreNavIcon(
+              key: const Key('vyron-bottom-nav-more'),
+              selected: true,
+              showDot: moreAttentionCount > 0,
+            ),
+            label: translate(language, 'nav.moreShort'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoreNavIcon extends StatelessWidget {
+  const _MoreNavIcon({
+    super.key,
+    required this.selected,
+    required this.showDot,
+  });
+
+  final bool selected;
+  final bool showDot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(
+          selected ? Icons.grid_view_rounded : Icons.grid_view_outlined,
+          size: 20,
+          color: selected ? VyronColors.electricCobalt : null,
+        ),
+        if (showDot)
+          Positioned(
+            right: -3,
+            top: -2,
+            child: Container(
+              width: 7,
+              height: 7,
+              decoration: const BoxDecoration(
+                color: VyronColors.electricCobalt,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _VyronMoreHubSheet extends StatelessWidget {
+  const _VyronMoreHubSheet({
+    required this.activeModule,
+    required this.language,
+    required this.settings,
+    required this.systemControl,
+    required this.unreadCount,
+    required this.pendingApprovals,
+    required this.onSelectModule,
+    required this.onOpenControlModal,
+    required this.onLock,
+    required this.onLogout,
+  });
+
+  final NavModule activeModule;
+  final UiLanguage language;
+  final OwnerSettings settings;
+  final SystemControlState systemControl;
+  final int unreadCount;
+  final int pendingApprovals;
+  final ValueChanged<NavModule> onSelectModule;
+  final ValueChanged<SystemControlModalMode> onOpenControlModal;
+  final VoidCallback onLock;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isHalted = systemControl.state == SystemControlStatus.halted;
+    final statusColor = isHalted
+        ? (isDark ? VyronColors.crimsonDarkText : VyronColors.crimsonLightText)
+        : (isDark ? VyronColors.emeraldDarkText : VyronColors.emeraldLightText);
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.86,
+      ),
+      child: Column(
+        key: const Key('vyron-more-sheet'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: palette.textMuted.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        translate(language, 'nav.moreHubTitle'),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${settings.ownerName} · ${translate(language, systemControl.phaseBPublicAllowed ? 'common.publicOp' : 'common.privateEnv')}',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  key: const Key('vyron-more-control-btn'),
+                  onTap: () => onOpenControlModal(
+                    isHalted
+                        ? SystemControlModalMode.resume
+                        : SystemControlModalMode.halt,
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isHalted
+                          ? VyronColors.crimson.withValues(alpha: 0.14)
+                          : palette.surfaceAlt.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: isHalted
+                            ? VyronColors.crimson.withValues(alpha: 0.4)
+                            : palette.panelBorder,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          translate(
+                            language,
+                            isHalted
+                                ? 'controls.resumeSystem'
+                                : 'controls.statusActive',
+                          ),
+                          style: TextStyle(
+                            fontFamily: VyronTypography.sans,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: statusColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: palette.panelBorder),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var g = 0; g < _mobileMoreGroups.length; g++) ...[
+                    if (g > 0) const SizedBox(height: 18),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        translate(language, _mobileMoreGroups[g].labelKey),
+                        style: TextStyle(
+                          fontFamily: VyronTypography.sans,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? VyronColors.obsidianBlack.withValues(alpha: 0.55)
+                            : VyronColors.coolWhite.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: palette.panelBorder),
+                      ),
+                      child: Column(
+                        children: [
+                          for (
+                            var idx = 0;
+                            idx < _mobileMoreGroups[g].items.length;
+                            idx++
+                          )
+                            Builder(
+                              builder: (context) {
+                                final item = _mobileMoreGroups[g].items[idx];
+                                final isActive = activeModule == item.module;
+                                final badgeCount =
+                                    item.module == NavModule.notifications &&
+                                        unreadCount > 0
+                                    ? unreadCount
+                                    : item.module == NavModule.automations &&
+                                          pendingApprovals > 0
+                                    ? pendingApprovals
+                                    : null;
+                                return Column(
+                                  children: [
+                                    if (idx > 0)
+                                      Divider(
+                                        height: 1,
+                                        indent: 52,
+                                        color: palette.panelBorder,
+                                      ),
+                                    InkWell(
+                                      key: Key('vyron-nav-${item.module.wire}'),
+                                      onTap: () => onSelectModule(item.module),
+                                      borderRadius: BorderRadius.vertical(
+                                        top: idx == 0
+                                            ? const Radius.circular(12)
+                                            : Radius.zero,
+                                        bottom:
+                                            idx ==
+                                                _mobileMoreGroups[g]
+                                                        .items
+                                                        .length -
+                                                    1
+                                            ? const Radius.circular(12)
+                                            : Radius.zero,
+                                      ),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 12,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              width: 34,
+                                              height: 34,
+                                              decoration: BoxDecoration(
+                                                color: isActive
+                                                    ? VyronColors.electricCobalt
+                                                          .withValues(
+                                                            alpha: 0.16,
+                                                          )
+                                                    : palette.surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Icon(
+                                                item.icon,
+                                                size: 18,
+                                                color: isActive
+                                                    ? palette.cobaltText
+                                                    : palette.textMuted,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    translate(
+                                                      language,
+                                                      item.labelKey,
+                                                    ),
+                                                    style: TextStyle(
+                                                      fontFamily:
+                                                          VyronTypography.sans,
+                                                      fontSize: 14,
+                                                      fontWeight: isActive
+                                                          ? FontWeight.w600
+                                                          : FontWeight.w500,
+                                                      color: isActive
+                                                          ? palette.cobaltText
+                                                          : palette.textPrimary,
+                                                    ),
+                                                  ),
+                                                  if (item.descKey != null) ...[
+                                                    const SizedBox(height: 1),
+                                                    Text(
+                                                      translate(
+                                                        language,
+                                                        item.descKey!,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontFamily:
+                                                            VyronTypography
+                                                                .sans,
+                                                        fontSize: 12,
+                                                        color:
+                                                            palette.textMuted,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                            if (badgeCount != null) ...[
+                                              const SizedBox(width: 8),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
+                                                  color: VyronColors
+                                                      .electricCobalt
+                                                      .withValues(alpha: 0.16),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  '$badgeCount',
+                                                  style: TextStyle(
+                                                    fontFamily:
+                                                        VyronTypography.mono,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: palette.cobaltText,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                            const SizedBox(width: 6),
+                                            Icon(
+                                              Icons.chevron_right_rounded,
+                                              size: 18,
+                                              color: palette.textMuted,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('vyron-mobile-lock-btn'),
+                          onPressed: onLock,
+                          icon: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 16,
+                          ),
+                          label: Text(translate(language, 'nav.lockShort')),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          key: const Key('vyron-mobile-logout-btn'),
+                          onPressed: onLogout,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: isDark
+                                ? VyronColors.crimsonDarkText
+                                : VyronColors.crimsonLightText,
+                            side: BorderSide(
+                              color: VyronColors.crimson.withValues(
+                                alpha: 0.35,
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.logout_rounded, size: 16),
+                          label: Text(translate(language, 'nav.logoutShort')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VyronMobileScopeSheet extends StatelessWidget {
+  const _VyronMobileScopeSheet({
+    required this.language,
+    required this.brands,
+    required this.selectedBrandId,
+    required this.selectedPeriod,
+    required this.onBrandChanged,
+    required this.onPeriodChanged,
+  });
+
+  final UiLanguage language;
+  final List<Brand> brands;
+  final String selectedBrandId;
+  final PeriodFilter selectedPeriod;
+  final ValueChanged<String> onBrandChanged;
+  final ValueChanged<PeriodFilter> onPeriodChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: palette.textMuted.withValues(alpha: 0.3),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            translate(language, 'nav.scopeSheetTitle'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            translate(language, 'nav.scopeSheetSubtitle'),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: palette.textMuted),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            translate(language, 'nav.filterPeriodAria'),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final period in PeriodFilter.values)
+                ChoiceChip(
+                  label: Text(
+                    period.wire,
+                    style: const TextStyle(fontFamily: VyronTypography.mono),
+                  ),
+                  selected: selectedPeriod == period,
+                  onSelected: (_) {
+                    onPeriodChanged(period);
+                    Navigator.of(context).pop();
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            translate(language, 'nav.filterBrandAria'),
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.35,
+            ),
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: Icon(
+                    selectedBrandId == 'all'
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    size: 18,
+                    color: selectedBrandId == 'all'
+                        ? VyronColors.electricCobalt
+                        : palette.textMuted,
+                  ),
+                  title: Text(translate(language, 'nav.allBrands')),
+                  onTap: () {
+                    onBrandChanged('all');
+                    Navigator.of(context).pop();
+                  },
+                ),
+                for (final brand in brands)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: Icon(
+                      selectedBrandId == brand.id
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_off_rounded,
+                      size: 18,
+                      color: selectedBrandId == brand.id
+                          ? VyronColors.electricCobalt
+                          : palette.textMuted,
+                    ),
+                    title: Text(brand.name),
+                    onTap: () {
+                      onBrandChanged(brand.id);
+                      Navigator.of(context).pop();
+                    },
+                  ),
+              ],
+            ),
           ),
         ],
       ),

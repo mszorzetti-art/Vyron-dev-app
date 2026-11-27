@@ -9,6 +9,7 @@ import 'package:vyron/application/state/vyron_state_notifier.dart';
 import 'package:vyron/core/security/secure_access_storage.dart';
 import 'package:vyron/core/security/vyron_access_rules.dart';
 import 'package:vyron/core/theme/vyron_theme.dart';
+import 'package:vyron/core/widgets/vyron_mark.dart';
 import 'package:vyron/core/widgets/vyron_ui.dart';
 import 'package:vyron/data/seed_data.dart';
 import 'package:vyron/data/storage/atomic_state_storage.dart';
@@ -60,6 +61,13 @@ void main() {
       NavModule.settings,
     ];
 
+    const primaryMobileModules = <NavModule>{
+      NavModule.overview,
+      NavModule.products,
+      NavModule.content,
+      NavModule.finance,
+    };
+
     testWidgets(
       'todas as 11 telas renderizam sem exceção em desktop 1280x800 (Dark e Light)',
       (tester) async {
@@ -88,7 +96,7 @@ void main() {
     );
 
     testWidgets(
-      'todas as 11 telas renderizam sem overflow em mobile 390x844 e chrome fixo <= 15%',
+      'navegação móvel unificada (bottom bar + Mais sem Drawer) percorre 11 telas sem overflow e chrome <= 15%',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -100,13 +108,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
+        // Unified mobile navigation: NO Drawer or hamburger duplication
+        expect(find.byType(Drawer), findsNothing);
+        expect(find.byKey(const Key('vyron-open-drawer-btn')), findsNothing);
+
         // Mobile chrome budget: top header + bottom NavigationBar <= 15% of 844px (126.6px)
-        final drawerBtn = find.byKey(const Key('vyron-open-drawer-btn'));
         final topHeaderSize = tester.getSize(
           find.byKey(const Key('vyron-top-header')),
         );
         final bottomNavSize = tester.getSize(find.byType(NavigationBar));
-        expect(topHeaderSize.height, lessThanOrEqualTo(58.0));
+        expect(topHeaderSize.height, lessThanOrEqualTo(56.0));
         expect(
           topHeaderSize.height + bottomNavSize.height,
           lessThanOrEqualTo(844 * 0.15),
@@ -114,12 +125,28 @@ void main() {
 
         final mobileFailures = <String>[];
         for (final module in allModules) {
-          await tester.tap(drawerBtn);
-          await tester.pumpAndSettle();
-          final navItem = find.byKey(Key('vyron-nav-${module.wire}'));
-          await tester.ensureVisible(navItem);
-          await tester.tap(navItem);
-          await tester.pumpAndSettle();
+          if (primaryMobileModules.contains(module)) {
+            final bottomTarget = find.byKey(
+              Key('vyron-bottom-nav-${module.wire}'),
+            );
+            await tester.tap(bottomTarget);
+            await tester.pumpAndSettle();
+          } else {
+            await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));
+            await tester.pumpAndSettle();
+            // More sheet must NOT duplicate primary bottom destinations
+            expect(find.byKey(const Key('vyron-more-sheet')), findsOneWidget);
+            expect(find.byKey(const Key('vyron-nav-overview')), findsNothing);
+            expect(find.byKey(const Key('vyron-nav-products')), findsNothing);
+            expect(find.byKey(const Key('vyron-nav-content')), findsNothing);
+            expect(find.byKey(const Key('vyron-nav-finance')), findsNothing);
+
+            final navItem = find.byKey(Key('vyron-nav-${module.wire}'));
+            await tester.ensureVisible(navItem);
+            await tester.tap(navItem);
+            await tester.pumpAndSettle();
+          }
+
           final ex = tester.takeException();
           if (ex != null) {
             final details = ex is FlutterError ? ex.toStringDeep() : '$ex';
@@ -131,14 +158,31 @@ void main() {
     );
 
     testWidgets(
-      'VyronDisclosureSection inicia colapsada e alterna conteúdo ao tocar',
+      'Overview omite banner dummy quando saudável e revela seções sob progressive disclosure',
       (tester) async {
-        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
         await tester.pumpWidget(_buildAuthorizedApp());
         await tester.pumpAndSettle();
+
+        // Permanent dummy healthy banner removed
+        expect(find.text('Operação saudável e sob controle'), findsNothing);
+        expect(
+          find.byKey(const Key('overview-intelligence-hero')),
+          findsOneWidget,
+        );
+
+        // Launcher icon asset must never be rendered as an in-app UI icon
+        final assetImages = tester.widgetList<Image>(find.byType(Image));
+        for (final img in assetImages) {
+          if (img.image is AssetImage) {
+            final assetName = (img.image as AssetImage).assetName;
+            expect(assetName, isNot(VyronMark.appIconAssetPath));
+            expect(assetName, isNot(VyronMark.wearableRoundAssetPath));
+          }
+        }
 
         final disclosureTitle = find.text('Prontidão e travas operacionais');
         await tester.ensureVisible(disclosureTitle);
@@ -152,6 +196,27 @@ void main() {
         await tester.tap(disclosureTitle);
         await tester.pumpAndSettle();
         expect(find.text('Implementado (núcleo operacional)'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'VyronStartupSplash renderiza marca oficial preservando proporção',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: VyronStartupSplash(language: UiLanguage.ptBR),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(VyronBrandCrest), findsOneWidget);
+        expect(find.byType(VyronMark), findsOneWidget);
+        expect(find.text('VYRON'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
 

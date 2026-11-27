@@ -100,30 +100,35 @@ void main() {
       },
     );
 
-    testWidgets('renderiza barra inferior e Drawer em 390x844 sem overflow', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+    testWidgets(
+      'renderiza barra inferior unificada e hub Mais em 390x844 sem Drawer ou overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
 
-      final activeSession = buildAuthenticatedSession(
-        VyronAccessSession.initial(),
-        DateTime.now().millisecondsSinceEpoch,
-      );
-      await tester.pumpWidget(_buildApp(initialSession: activeSession));
-      await tester.pumpAndSettle();
+        final activeSession = buildAuthenticatedSession(
+          VyronAccessSession.initial(),
+          DateTime.now().millisecondsSinceEpoch,
+        );
+        await tester.pumpWidget(_buildApp(initialSession: activeSession));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(NavigationBar), findsOneWidget);
-      await tester.tap(find.byKey(const Key('vyron-open-drawer-btn')));
-      await tester.pumpAndSettle();
+        expect(find.byType(NavigationBar), findsOneWidget);
+        expect(find.byType(Drawer), findsNothing);
+        expect(find.byKey(const Key('vyron-open-drawer-btn')), findsNothing);
 
-      expect(find.byKey(const Key('vyron-nav-settings')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('vyron-nav-settings')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Settings & Governança'), findsOneWidget);
-    });
+        expect(find.byKey(const Key('vyron-more-sheet')), findsOneWidget);
+        expect(find.byKey(const Key('vyron-nav-settings')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('vyron-nav-settings')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Settings & Governança'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'Stop All halta sistema, bloqueia retomada com job #104 e libera após reconciliação',

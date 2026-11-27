@@ -46,11 +46,13 @@ void main() {
         await tester.pumpWidget(_buildAuthorizedApp());
         await tester.pumpAndSettle();
 
-        expect(find.text('Overview Operacional'), findsOneWidget);
+        expect(
+          find.byKey(const Key('overview-intelligence-hero')),
+          findsOneWidget,
+        );
         expect(find.text('Caixa recebido líquido'), findsOneWidget);
         expect(find.text('Resultado comercial confirmado'), findsOneWidget);
         expect(find.text('Comissões pendentes (não-caixa)'), findsOneWidget);
-        expect(find.text('Eficiência operacional'), findsOneWidget);
 
         final brandBar = find.byKey(const Key('vyron-bar-item-brand-apex'));
         await tester.ensureVisible(brandBar);
@@ -78,7 +80,10 @@ void main() {
       await tester.pumpWidget(_buildAuthorizedApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Overview Operacional'), findsOneWidget);
+      expect(
+        find.byKey(const Key('overview-intelligence-hero')),
+        findsOneWidget,
+      );
       expect(find.text('Caixa recebido líquido'), findsOneWidget);
     });
 
