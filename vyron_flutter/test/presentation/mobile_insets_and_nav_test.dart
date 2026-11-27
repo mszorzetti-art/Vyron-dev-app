@@ -8,6 +8,7 @@ import 'package:vyron/application/state/vyron_access_notifier.dart';
 import 'package:vyron/application/state/vyron_state_notifier.dart';
 import 'package:vyron/core/security/secure_access_storage.dart';
 import 'package:vyron/core/security/vyron_access_rules.dart';
+import 'package:vyron/core/widgets/vyron_ui.dart';
 import 'package:vyron/data/seed_data.dart';
 import 'package:vyron/data/storage/atomic_state_storage.dart';
 import 'package:vyron/domain/models/vyron_enums.dart';
@@ -74,7 +75,7 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-mobile-scope-btn')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('Escopo do painel'), findsOneWidget);
+        expect(find.text('Escopo da operação'), findsOneWidget);
 
         // Simulate soft keyboard opening while sheet is open
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);
@@ -120,7 +121,13 @@ void main() {
         // Switch to Products tab and back to Overview
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-products')));
         await tester.pumpAndSettle();
-        expect(find.text('Produtos & Inteligência'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(VyronPageHeader),
+            matching: find.text('Products & Intelligence'),
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-overview')));
         await tester.pumpAndSettle();

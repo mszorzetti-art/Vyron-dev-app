@@ -257,7 +257,10 @@ final vyronRouterProvider = Provider<GoRouter>((ref) {
                 path: VyronRoutes.overview,
                 pageBuilder: (context, state) => NoTransitionPage<void>(
                   key: state.pageKey,
-                  child: const _VyronModuleScrollView(child: OverviewScreen()),
+                  child: const _VyronModuleScrollView(
+                    storageKey: 'overview',
+                    child: OverviewScreen(),
+                  ),
                 ),
               ),
             ],
@@ -487,14 +490,16 @@ void navigateToVyronModule(
 }
 
 class _VyronModuleScrollView extends StatelessWidget {
-  const _VyronModuleScrollView({required this.child});
+  const _VyronModuleScrollView({required this.child, this.storageKey});
 
   final Widget child;
+  final String? storageKey;
 
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 960;
     return SingleChildScrollView(
+      key: storageKey != null ? PageStorageKey<String>('vyron-scroll-$storageKey') : null,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         isWide ? 24 : 16,

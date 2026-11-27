@@ -464,16 +464,17 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            t('content.calendar.agendaHint'),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: palette.textMuted),
-                          ),
+                        Text(
+                          t('content.calendar.agendaHint'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.textMuted),
                         ),
-                        const SizedBox(width: 8),
                         TextButton.icon(
                           key: const Key('content-cal-toggle-view'),
                           onPressed: () =>
@@ -568,28 +569,30 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Row(
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                formatDateForLang(selectedIso, lang),
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                t('content.calendar.scheduledCount', {
-                                  'count': '${selectedDayItems.length}',
-                                }),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: palette.textMuted),
-                              ),
-                            ],
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              formatDateForLang(selectedIso, lang),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              t('content.calendar.scheduledCount', {
+                                'count': '${selectedDayItems.length}',
+                              }),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: palette.textMuted),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
                         OutlinedButton.icon(
                           key: Key('cal-add-$selectedIso'),
                           onPressed: () => _openCreateContentModal(
@@ -1022,14 +1025,16 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Text(
-                            t('content.calendar.gridHint'),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: palette.textMuted),
-                          ),
+                        Text(
+                          t('content.calendar.gridHint'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.textMuted),
                         ),
                         TextButton.icon(
                           key: const Key('content-cal-toggle-view'),

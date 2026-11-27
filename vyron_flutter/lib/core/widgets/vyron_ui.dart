@@ -671,11 +671,11 @@ Future<T?> showVyronModalDialog<T>({
       final safeBottom = math.max(20.0, mq.padding.bottom + 8.0);
       final safeLeft = math.max(16.0, mq.padding.left + 8.0);
       final safeRight = math.max(16.0, mq.padding.right + 8.0);
-      final maxDialogHeight =
-          (mq.size.height - safeTop - safeBottom - mq.viewInsets.bottom).clamp(
-            220.0,
-            mq.size.height * 0.9,
-          );
+      final availableHeight = math.max(
+        120.0,
+        mq.size.height - safeTop - safeBottom - mq.viewInsets.bottom,
+      );
+      final maxDialogHeight = math.min(availableHeight, mq.size.height * 0.9);
       return Dialog(
         backgroundColor: palette.surface,
         insetPadding: EdgeInsets.fromLTRB(

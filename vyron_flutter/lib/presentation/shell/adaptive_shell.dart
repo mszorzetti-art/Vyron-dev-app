@@ -1926,11 +1926,13 @@ class _VyronMobileScopeSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.vyronColors;
     final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(20, 10, 20, 24 + viewInsetsBottom),
+    return Padding(
+      padding: EdgeInsets.only(bottom: viewInsetsBottom),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2024,6 +2026,7 @@ class _VyronMobileScopeSheet extends StatelessWidget {
                 },
               ),
           ],
+        ),
         ),
       ),
     );
