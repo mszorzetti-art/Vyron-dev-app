@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -90,10 +91,12 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
           })
         : translate(lang, 'access.manualLockLabel');
 
-    return Theme(
-      data: VyronTheme.dark(),
-      child: Scaffold(
-        backgroundColor: VyronColors.obsidianBlack,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: vyronSystemOverlayStyle(isDark: true),
+      child: Theme(
+        data: VyronTheme.dark(),
+        child: Scaffold(
+          backgroundColor: VyronColors.obsidianBlack,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -133,6 +136,8 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
             SafeArea(
               child: Center(
                 child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 24,
@@ -523,6 +528,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

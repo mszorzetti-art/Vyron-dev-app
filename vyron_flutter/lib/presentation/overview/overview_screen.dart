@@ -55,12 +55,16 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
   }
 
   String _humanizeActivitySummary(String raw) {
-    // Strip raw technical markers (hashes, job IDs, dry-run prefixes) from executive Home preview.
+    // Strip raw technical markers (hashes, internal IDs, dry-run prefixes) from executive Home preview.
     var text = raw.replaceAll(
       RegExp(r'\s*\(?SHA-?256[:\s#a-fA-F0-9.\-]*\)?', caseSensitive: false),
       '',
     );
-    text = text.replaceAll(RegExp(r'\s*#[0-9a-fA-F]{6,}'), '');
+    text = text.replaceAll(RegExp(r'\s*#[0-9a-fA-F]{4,}'), '');
+    text = text.replaceAll(
+      RegExp(r'\b(dry[-\s]?run|dryRun)\b[:\s-]*', caseSensitive: false),
+      '',
+    );
     text = text.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
     return text.isEmpty ? raw : text;
   }
@@ -1214,60 +1218,63 @@ class _OverviewExecutiveSummary extends StatelessWidget {
         children: [
           InkWell(
             onTap: onTapFinance,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          netCashLabel,
-                          style: TextStyle(
-                            fontFamily: VyronTypography.sans,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: palette.textMuted,
+            child: ColoredBox(
+              color: palette.surfaceAlt.withValues(alpha: isDark ? 0.16 : 0.3),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            netCashLabel,
+                            style: TextStyle(
+                              fontFamily: VyronTypography.sans,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: palette.textMuted,
+                            ),
                           ),
                         ),
-                      ),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 13,
-                        color: palette.textMuted,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    netCashValue,
-                    style: TextStyle(
-                      fontFamily: VyronTypography.mono,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.6,
-                      color: cashColor,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                        Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 13,
+                          color: palette.textMuted,
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 4,
-                    children: [
-                      _CompactCashPair(
-                        label: grossInLabel,
-                        value: grossInValue,
+                    const SizedBox(height: 6),
+                    Text(
+                      netCashValue,
+                      style: TextStyle(
+                        fontFamily: VyronTypography.mono,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.6,
+                        color: cashColor,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
-                      _CompactCashPair(
-                        label: paidOutLabel,
-                        value: paidOutValue,
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 4,
+                      children: [
+                        _CompactCashPair(
+                          label: grossInLabel,
+                          value: grossInValue,
+                        ),
+                        _CompactCashPair(
+                          label: paidOutLabel,
+                          value: paidOutValue,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1601,6 +1608,7 @@ class _OverviewIntelligenceHero extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: onAction,
               style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, 44),
                 backgroundColor: VyronColors.electricCobalt,
                 foregroundColor: Colors.white,
               ),

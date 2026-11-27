@@ -1030,4 +1030,12 @@ const Map<String, String> ptBR = {
       'Gráficos de trajetória, marcas, filas e controle rápido',
   'startup.tagline': 'Inteligência Operacional & Gestão',
   'startup.preparing': 'Preparando ambiente privado...',
+  'nav.more.backToMore': 'Voltar para Mais',
+  'nav.more.statusTitle': 'Estado operacional',
+  'nav.more.safetySection': 'Segurança e sessão',
+  'content.calendar.agendaHint': 'Agenda diária',
+  'content.calendar.gridHint': 'Grade mensal',
+  'content.calendar.noItemsDay': 'Nenhuma peça agendada para este dia.',
+  'content.calendar.scheduleForDay': 'Agendar para este dia',
+  'content.calendar.scheduledCount': '{count} agendado(s)',
 };

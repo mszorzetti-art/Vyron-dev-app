@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,9 +27,8 @@ class VyronBootstrapApp extends ConsumerWidget {
       vyronAccessProvider.select((s) => s.isHydrating),
     );
     final router = ref.watch(vyronRouterProvider);
-    final themeMode = vyronTheme == VyronThemeMode.dark
-        ? ThemeMode.dark
-        : ThemeMode.light;
+    final isDark = vyronTheme == VyronThemeMode.dark;
+    final themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
 
     return VyronLifecycleObserver(
       child: MaterialApp.router(
@@ -39,19 +39,24 @@ class VyronBootstrapApp extends ConsumerWidget {
         themeMode: themeMode,
         routerConfig: router,
         builder: (context, child) {
-          return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            child: isHydratingAccess
-                ? VyronStartupSplash(
-                    key: const Key('vyron-startup-splash'),
-                    language: lang,
-                  )
-                : KeyedSubtree(
-                    key: const ValueKey('vyron-active-router-tree'),
-                    child: child ?? const SizedBox.shrink(),
-                  ),
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: vyronSystemOverlayStyle(
+              isDark: isHydratingAccess ? true : isDark,
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: isHydratingAccess
+                  ? VyronStartupSplash(
+                      key: const Key('vyron-startup-splash'),
+                      language: lang,
+                    )
+                  : KeyedSubtree(
+                      key: const ValueKey('vyron-active-router-tree'),
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+            ),
           );
         },
       ),
@@ -68,10 +73,12 @@ class VyronStartupSplash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: VyronTheme.dark(),
-      child: Scaffold(
-        backgroundColor: VyronColors.obsidianBlack,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: vyronSystemOverlayStyle(isDark: true),
+      child: Theme(
+        data: VyronTheme.dark(),
+        child: Scaffold(
+          backgroundColor: VyronColors.obsidianBlack,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -165,6 +172,7 @@ class VyronStartupSplash extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

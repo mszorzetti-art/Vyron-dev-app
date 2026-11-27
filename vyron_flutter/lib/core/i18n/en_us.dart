@@ -1028,4 +1028,12 @@ const Map<String, String> enUS = {
       'Trajectory charts, brands, queues, and quick stop',
   'startup.tagline': 'Operational Intelligence & Management',
   'startup.preparing': 'Preparing private workspace...',
+  'nav.more.backToMore': 'Back to More',
+  'nav.more.statusTitle': 'Operational status',
+  'nav.more.safetySection': 'Safety & session',
+  'content.calendar.agendaHint': 'Daily agenda',
+  'content.calendar.gridHint': 'Month grid',
+  'content.calendar.noItemsDay': 'No content scheduled for this day.',
+  'content.calendar.scheduleForDay': 'Schedule for this day',
+  'content.calendar.scheduledCount': '{count} scheduled',
 };

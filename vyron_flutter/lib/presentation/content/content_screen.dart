@@ -69,6 +69,8 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
 
   int _calYear = 2026;
   int _calMonth = 11; // 1-12 (November 2026)
+  int? _selectedCalDay;
+  bool _mobileGridMode = false;
 
   String? _boundContentId;
   final TextEditingController _descCtrl = TextEditingController();
@@ -383,6 +385,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                         } else {
                           _calMonth -= 1;
                         }
+                        _selectedCalDay = null;
                       });
                     },
                     icon: const Icon(Icons.chevron_left_rounded, size: 18),
@@ -394,6 +397,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                       setState(() {
                         _calYear = 2026;
                         _calMonth = 11;
+                        _selectedCalDay = null;
                       });
                     },
                     style: OutlinedButton.styleFrom(
@@ -416,6 +420,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                         } else {
                           _calMonth += 1;
                         }
+                        _selectedCalDay = null;
                       });
                     },
                     icon: const Icon(Icons.chevron_right_rounded, size: 18),
@@ -428,6 +433,289 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
           const SizedBox(height: 14),
           LayoutBuilder(
             builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 680.0;
+              if (isNarrow && !_mobileGridMode) {
+                final monthPrefix =
+                    '$_calYear-${_calMonth.toString().padLeft(2, '0')}-';
+                final monthItems = visibleContents
+                    .where((it) => it.scheduledDate.startsWith(monthPrefix))
+                    .toList();
+                var activeDay = _selectedCalDay;
+                if (activeDay == null || activeDay > daysInMonth) {
+                  if (monthItems.isNotEmpty) {
+                    final sortedDays =
+                        monthItems
+                            .map((e) => int.tryParse(e.scheduledDate.split('-').last))
+                            .whereType<int>()
+                            .where((d) => d >= 1 && d <= daysInMonth)
+                            .toList()
+                          ..sort();
+                    activeDay = sortedDays.isNotEmpty ? sortedDays.first : 1;
+                  } else {
+                    activeDay = 1;
+                  }
+                }
+                final selectedIso =
+                    '$monthPrefix${activeDay.toString().padLeft(2, '0')}';
+                final selectedDayItems = visibleContents
+                    .where((it) => it.scheduledDate == selectedIso)
+                    .toList();
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t('content.calendar.agendaHint'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.textMuted),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          key: const Key('content-cal-toggle-view'),
+                          onPressed: () =>
+                              setState(() => _mobileGridMode = true),
+                          icon: const Icon(
+                            Icons.calendar_view_month_rounded,
+                            size: 16,
+                          ),
+                          label: Text(t('content.calendar.gridHint')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 68,
+                      child: ListView.separated(
+                        key: const Key('content-cal-day-strip'),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: daysInMonth,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, idx) {
+                          final day = idx + 1;
+                          final iso =
+                              '$monthPrefix${day.toString().padLeft(2, '0')}';
+                          final count = visibleContents
+                              .where((it) => it.scheduledDate == iso)
+                              .length;
+                          final dt = DateTime.utc(_calYear, _calMonth, day);
+                          final wd = weekdays[dt.weekday % 7];
+                          final isSelected = day == activeDay;
+                          return InkWell(
+                            key: Key('cal-day-chip-$iso'),
+                            onTap: () => setState(() => _selectedCalDay = day),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              width: 52,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? VyronColors.electricCobalt.withValues(
+                                        alpha: 0.16,
+                                      )
+                                    : palette.background,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? VyronColors.electricCobalt
+                                      : palette.panelBorder,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    wd,
+                                    style: TextStyle(
+                                      fontFamily: VyronTypography.sans,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w500,
+                                      color: isSelected
+                                          ? palette.cobaltText
+                                          : palette.textMuted,
+                                    ),
+                                  ),
+                                  Text(
+                                    '$day',
+                                    style: TextStyle(
+                                      fontFamily: VyronTypography.mono,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: isSelected
+                                          ? palette.cobaltText
+                                          : palette.textPrimary,
+                                    ),
+                                  ),
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: count > 0
+                                          ? VyronColors.electricCobalt
+                                          : Colors.transparent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                formatDateForLang(selectedIso, lang),
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                t('content.calendar.scheduledCount', {
+                                  'count': '${selectedDayItems.length}',
+                                }),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: palette.textMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          key: Key('cal-add-$selectedIso'),
+                          onPressed: () => _openCreateContentModal(
+                            context,
+                            lang,
+                            initialDate: selectedIso,
+                          ),
+                          icon: const Icon(Icons.add_rounded, size: 16),
+                          label: Text(t('content.calendar.scheduleForDay')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (selectedDayItems.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: palette.background,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: palette.panelBorder),
+                        ),
+                        child: Text(
+                          t('content.calendar.noItemsDay'),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: palette.textMuted),
+                        ),
+                      )
+                    else
+                      for (var i = 0; i < selectedDayItems.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        () {
+                          final item = selectedDayItems[i];
+                          Color brandAccent = VyronColors.electricCobalt;
+                          String brandName = item.brandId;
+                          for (final b in domain.brands) {
+                            if (b.id == item.brandId) {
+                              brandAccent = parseVyronHexColor(b.accentColor);
+                              brandName = b.name;
+                              break;
+                            }
+                          }
+                          final loc = localizeContentDisplay(item, lang);
+                          return InkWell(
+                            key: Key('cal-item-${item.id}'),
+                            onTap: () {
+                              navigateToVyronModule(
+                                ref,
+                                NavModule.content,
+                                contentId: item.id,
+                                setContentId: true,
+                                contentSubView: ContentSubView.studio,
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: palette.background,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: palette.panelBorder),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 4,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: brandAccent,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '$brandName · ${labelContentFormat(item.format, lang)} · ${labelContentVisibility(item.visibility, lang)}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: palette.textMuted,
+                                                fontSize: 11,
+                                              ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          loc.title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall
+                                              ?.copyWith(fontSize: 13.5),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        VyronStatusLabel(
+                                          status: labelContentStatus(
+                                            item.status,
+                                            lang,
+                                          ),
+                                          statusKey: item.status.wire,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
+                                    color: palette.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }(),
+                      ],
+                  ],
+                );
+              }
+
               final gridWidth = math.max(constraints.maxWidth, 680.0);
               final needsScroll = constraints.maxWidth < 680.0;
               final gridWidget = Container(
@@ -731,9 +1019,33 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
               );
 
               if (needsScroll) {
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: gridWidget,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            t('content.calendar.gridHint'),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: palette.textMuted),
+                          ),
+                        ),
+                        TextButton.icon(
+                          key: const Key('content-cal-toggle-view'),
+                          onPressed: () =>
+                              setState(() => _mobileGridMode = false),
+                          icon: const Icon(Icons.view_agenda_outlined, size: 16),
+                          label: Text(t('content.calendar.agendaHint')),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: gridWidget,
+                    ),
+                  ],
                 );
               }
               return gridWidget;

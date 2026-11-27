@@ -1,6 +1,22 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'vyron_colors.dart';
+
+/// System bar overlay style synced with Obsidian Dark or Cool White Light surfaces
+/// for transparent edge-to-edge Android navigation and status bars.
+SystemUiOverlayStyle vyronSystemOverlayStyle({required bool isDark}) {
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness:
+        isDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
 
 abstract final class VyronTheme {
   static ThemeData dark() => _build(Brightness.dark);

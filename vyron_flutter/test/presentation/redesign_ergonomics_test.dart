@@ -134,8 +134,8 @@ void main() {
           } else {
             await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));
             await tester.pumpAndSettle();
-            // More sheet must NOT duplicate primary bottom destinations
-            expect(find.byKey(const Key('vyron-more-sheet')), findsOneWidget);
+            // Opaque More screen must NOT duplicate primary bottom destinations
+            expect(find.byKey(const Key('vyron-more-screen')), findsOneWidget);
             expect(find.byKey(const Key('vyron-nav-overview')), findsNothing);
             expect(find.byKey(const Key('vyron-nav-products')), findsNothing);
             expect(find.byKey(const Key('vyron-nav-content')), findsNothing);

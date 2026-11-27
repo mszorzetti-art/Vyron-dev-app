@@ -101,7 +101,7 @@ void main() {
     );
 
     testWidgets(
-      'renderiza barra inferior unificada e hub Mais em 390x844 sem Drawer ou overflow',
+      'renderiza barra inferior unificada e tela Mais opaca em 390x844 sem Drawer ou overflow',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -121,12 +121,20 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('vyron-more-sheet')), findsOneWidget);
+        expect(find.byKey(const Key('vyron-more-screen')), findsOneWidget);
         expect(find.byKey(const Key('vyron-nav-settings')), findsOneWidget);
+        await tester.ensureVisible(find.byKey(const Key('vyron-nav-settings')));
         await tester.tap(find.byKey(const Key('vyron-nav-settings')));
         await tester.pumpAndSettle();
 
         expect(find.text('Settings & Governança'), findsOneWidget);
+        expect(
+          find.byKey(const Key('vyron-mobile-back-to-more')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('vyron-mobile-back-to-more')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('vyron-more-screen')), findsOneWidget);
       },
     );
 

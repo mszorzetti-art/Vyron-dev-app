@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../i18n/translate.dart';
@@ -664,17 +666,32 @@ Future<T?> showVyronModalDialog<T>({
     builder: (dialogContext) {
       final palette = dialogContext.vyronColors;
       final closeLabel = translate(language, 'common.close');
+      final mq = MediaQuery.of(dialogContext);
+      final safeTop = math.max(16.0, mq.padding.top + 8.0);
+      final safeBottom = math.max(20.0, mq.padding.bottom + 8.0);
+      final safeLeft = math.max(16.0, mq.padding.left + 8.0);
+      final safeRight = math.max(16.0, mq.padding.right + 8.0);
+      final maxDialogHeight =
+          (mq.size.height - safeTop - safeBottom - mq.viewInsets.bottom).clamp(
+            220.0,
+            mq.size.height * 0.9,
+          );
       return Dialog(
         backgroundColor: palette.surface,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        insetPadding: EdgeInsets.fromLTRB(
+          safeLeft,
+          safeTop,
+          safeRight,
+          safeBottom,
+        ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: palette.border),
         ),
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: maxWidth,
-            maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.88,
+            maxHeight: maxDialogHeight,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -737,6 +754,8 @@ Future<T?> showVyronModalDialog<T>({
               ),
               Flexible(
                 child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.all(20),
                   child: builder(dialogContext),
                 ),
