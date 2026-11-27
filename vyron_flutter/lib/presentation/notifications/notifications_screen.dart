@@ -287,8 +287,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                               lang,
                                               'notifications.readSwitchLabel',
                                             ),
-                                            onChanged: (_) => notifier
-                                                .toggleNotificationRead(
+                                            onChanged: (_) =>
+                                                notifier.toggleNotificationRead(
                                                   item.id,
                                                 ),
                                           ),

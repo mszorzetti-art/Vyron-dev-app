@@ -281,39 +281,42 @@ class _VyronInteractiveTimeSeriesChartState
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(color: palette.panelBorder),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _ChartModeButton(
-                          key: const Key('vyron-chart-mode-line'),
-                          icon: Icons.show_chart_rounded,
-                          label: translate(lang, 'charts.modeLine'),
-                          active: _displayMode == VyronChartDisplayMode.line,
-                          onTap: () =>
-                              _setDisplayMode(VyronChartDisplayMode.line),
-                        ),
-                        if (widget.allowBarMode) ...[
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _ChartModeButton(
+                            key: const Key('vyron-chart-mode-line'),
+                            icon: Icons.show_chart_rounded,
+                            label: translate(lang, 'charts.modeLine'),
+                            active: _displayMode == VyronChartDisplayMode.line,
+                            onTap: () =>
+                                _setDisplayMode(VyronChartDisplayMode.line),
+                          ),
+                          if (widget.allowBarMode) ...[
+                            const SizedBox(width: 2),
+                            _ChartModeButton(
+                              key: const Key('vyron-chart-mode-bar'),
+                              icon: Icons.bar_chart_rounded,
+                              label: translate(lang, 'charts.modeBar'),
+                              active: _displayMode == VyronChartDisplayMode.bar,
+                              onTap: () =>
+                                  _setDisplayMode(VyronChartDisplayMode.bar),
+                            ),
+                          ],
                           const SizedBox(width: 2),
                           _ChartModeButton(
-                            key: const Key('vyron-chart-mode-bar'),
-                            icon: Icons.bar_chart_rounded,
-                            label: translate(lang, 'charts.modeBar'),
-                            active: _displayMode == VyronChartDisplayMode.bar,
-                            onTap: () =>
-                                _setDisplayMode(VyronChartDisplayMode.bar),
+                            key: const Key('vyron-chart-table-toggle'),
+                            icon: Icons.table_chart_outlined,
+                            label: _displayMode == VyronChartDisplayMode.table
+                                ? translate(lang, 'charts.toggleTableHide')
+                                : translate(lang, 'charts.modeTable'),
+                            active: _displayMode == VyronChartDisplayMode.table,
+                            onTap: _toggleTableMode,
                           ),
                         ],
-                        const SizedBox(width: 2),
-                        _ChartModeButton(
-                          key: const Key('vyron-chart-table-toggle'),
-                          icon: Icons.table_chart_outlined,
-                          label: _displayMode == VyronChartDisplayMode.table
-                              ? translate(lang, 'charts.toggleTableHide')
-                              : translate(lang, 'charts.modeTable'),
-                          active: _displayMode == VyronChartDisplayMode.table,
-                          onTap: _toggleTableMode,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

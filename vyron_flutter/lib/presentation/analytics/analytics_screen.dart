@@ -726,9 +726,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           if (signals.signals.isEmpty)
             Text(
               t('analytics.synthesis.empty'),
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
+              style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: palette.textMuted),
             )
           else
@@ -755,9 +753,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                         children: [
                           Text(
                             signals.signals[idx].title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: palette.textPrimary,
                                   fontWeight: FontWeight.w600,
@@ -766,9 +762,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                           const SizedBox(height: 2),
                           Text(
                             signals.signals[idx].detail,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: palette.textMuted),
                           ),
                         ],
@@ -1324,49 +1318,56 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                                 ],
                               ),
                               const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _AttrCell(
-                                      label: t(
-                                        'analytics.attribution.colViewsRet',
-                                      ),
-                                      value:
-                                          '${formatCompactNumberForLang(m.views, lang)} (${formatPercentForLang(m.retention30sPct, lang, 0)})',
+                              () {
+                                final cells = <Widget>[
+                                  _AttrCell(
+                                    label: t(
+                                      'analytics.attribution.colViewsRet',
+                                    ),
+                                    value:
+                                        '${formatCompactNumberForLang(m.views, lang)} (${formatPercentForLang(m.retention30sPct, lang, 0)})',
+                                  ),
+                                  _AttrCell(
+                                    label: t('analytics.attribution.colClicks'),
+                                    value: formatCompactNumberForLang(
+                                      m.clicks,
+                                      lang,
                                     ),
                                   ),
-                                  Expanded(
-                                    child: _AttrCell(
-                                      label: t(
-                                        'analytics.attribution.colClicks',
-                                      ),
-                                      value: formatCompactNumberForLang(
-                                        m.clicks,
-                                        lang,
-                                      ),
-                                    ),
+                                  _AttrCell(
+                                    label: t('analytics.attribution.colConv'),
+                                    value: '${m.conversions}',
                                   ),
-                                  Expanded(
-                                    child: _AttrCell(
-                                      label: t('analytics.attribution.colConv'),
-                                      value: '${m.conversions}',
+                                  _AttrCell(
+                                    label: t('analytics.attribution.colRev', {
+                                      'currency': currency.wire,
+                                    }),
+                                    value: formatCurrencyForLang(
+                                      rev,
+                                      currency,
+                                      lang,
                                     ),
+                                    color: emeraldColor,
                                   ),
-                                  Expanded(
-                                    child: _AttrCell(
-                                      label: t('analytics.attribution.colRev', {
-                                        'currency': currency.wire,
-                                      }),
-                                      value: formatCurrencyForLang(
-                                        rev,
-                                        currency,
-                                        lang,
-                                      ),
-                                      color: emeraldColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ];
+                                if (constraints.maxWidth < 480) {
+                                  final cellW = (constraints.maxWidth - 12) / 2;
+                                  return Wrap(
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: [
+                                      for (final cell in cells)
+                                        SizedBox(width: cellW, child: cell),
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  children: [
+                                    for (final cell in cells)
+                                      Expanded(child: cell),
+                                  ],
+                                );
+                              }(),
                             ],
                           ),
                         );

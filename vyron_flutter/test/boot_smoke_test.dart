@@ -121,5 +121,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(VyronWordmark), findsOneWidget);
     });
+
+    testWidgets(
+      'renderiza VyronMark diretamente do PNG oficial e VyronBrandCrest em squircle e circular',
+      (tester) async {
+        for (final brightness in [Brightness.dark, Brightness.light]) {
+          final theme = brightness == Brightness.dark
+              ? VyronTheme.dark()
+              : VyronTheme.light();
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: const Scaffold(
+                body: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      VyronBrandCrest(
+                        size: 40,
+                        shape: VyronWearableShape.squircle,
+                      ),
+                      SizedBox(width: 12),
+                      VyronBrandCrest(
+                        size: 40,
+                        shape: VyronWearableShape.circular,
+                      ),
+                      SizedBox(width: 12),
+                      VyronWordmark(framed: true),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byType(VyronBrandCrest), findsNWidgets(3));
+          expect(find.byType(VyronMark), findsNWidgets(3));
+
+          final images = tester.widgetList<Image>(find.byType(Image)).toList();
+          expect(images, hasLength(3));
+          for (final image in images) {
+            expect(image.image, isA<AssetImage>());
+            final asset = image.image as AssetImage;
+            expect(asset.assetName, VyronMark.assetPath);
+          }
+
+          final markSize = tester.getSize(find.byType(VyronMark).first);
+          expect(
+            markSize.height / markSize.width,
+            closeTo(VyronMark.aspectRatio, 0.01),
+          );
+        }
+      },
+    );
   });
 }

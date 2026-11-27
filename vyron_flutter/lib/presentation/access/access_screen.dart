@@ -122,6 +122,7 @@ class _AccessScreenState extends ConsumerState<AccessScreen> {
                             markSize: 28,
                             fontSize: 15,
                             variant: VyronMarkVariant.cobalt,
+                            framed: true,
                           ),
                           const SizedBox(height: 20),
                           Text(

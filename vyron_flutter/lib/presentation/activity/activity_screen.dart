@@ -223,10 +223,8 @@ class _ActivityRow extends StatelessWidget {
                 children: [
                   Text(
                     event.action,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: severityColor,
-                      fontSize: 13,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(color: severityColor, fontSize: 13),
                   ),
                   VyronToneBadge(
                     label: labelActivityCategory(event.category, language),
@@ -234,10 +232,8 @@ class _ActivityRow extends StatelessWidget {
                   if (brandName != null)
                     Text(
                       brandName!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: palette.textMuted,
-                        fontSize: 11,
-                      ),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.textMuted, fontSize: 11),
                     ),
                 ],
               ),
@@ -254,9 +250,8 @@ class _ActivityRow extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             event.detail,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: palette.textMuted),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: palette.textMuted),
           ),
           if (event.justification != null &&
               event.justification!.isNotEmpty) ...[
@@ -278,10 +273,8 @@ class _ActivityRow extends StatelessWidget {
                 translate(language, 'activity.justificationPrefix', {
                   'text': event.justification!,
                 }),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: palette.textPrimary,
-                  fontSize: 11.5,
-                ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: palette.textPrimary, fontSize: 11.5),
               ),
             ),
           ],

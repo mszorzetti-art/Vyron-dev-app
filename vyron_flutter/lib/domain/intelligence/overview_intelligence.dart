@@ -1,7 +1,6 @@
 import '../../core/i18n/formatters.dart';
 import '../rules/vyron_rules.dart';
 import '../models/brand_product_models.dart';
-import '../models/content_channel_finance_models.dart';
 import '../models/operations_settings_models.dart';
 import '../models/vyron_enums.dart';
 
@@ -141,8 +140,7 @@ OverviewIntelligenceReport computeOverviewIntelligence(
   final scopedProducts = domain.products
       .where(
         (p) =>
-            (!excludeTest || !p.isTest) &&
-            _matchesProductBrand(p, brandFilter),
+            (!excludeTest || !p.isTest) && _matchesProductBrand(p, brandFilter),
       )
       .toList();
 

@@ -696,8 +696,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             builder: (context, archCons) {
               final cols = archCons.maxWidth >= 860 ? 3 : 1;
               const spacing = 18.0;
-              final width =
-                  (archCons.maxWidth - (cols - 1) * spacing) / cols;
+              final width = (archCons.maxWidth - (cols - 1) * spacing) / cols;
               return Wrap(
                 spacing: spacing,
                 runSpacing: 14,

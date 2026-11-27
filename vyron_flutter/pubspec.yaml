@@ -25,7 +25,10 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/branding/vyron_logo.png
+    - assets/branding/vyron_logo_trimmed.png
     - assets/branding/vyron_app_icon.png
+    - assets/branding/vyron_wearable_round.png
     - assets/branding/vyron_mark_foreground.png
 
   fonts:

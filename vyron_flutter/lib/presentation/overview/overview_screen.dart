@@ -444,8 +444,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               .map((e) => (label: e.label, value: e.value))
               .toList(),
           actionLabel: intel.primaryActionLabel,
-          onAction: () =>
-              navigateToVyronModule(ref, intel.primaryActionModule),
+          onAction: () => navigateToVyronModule(ref, intel.primaryActionModule),
         ),
         const SizedBox(height: 16),
 
@@ -590,9 +589,9 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                                   Expanded(
                                     child: Text(
                                       selectedBrandRollup.brand.name,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleSmall,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
                                     ),
                                   ),
                                   TextButton(
@@ -719,9 +718,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         t('overview.products.empty'),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.textMuted),
                       ),
                     )
                   else
@@ -833,9 +831,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         t('content.queueEmpty'),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.textMuted),
                       ),
                     )
                   else
@@ -1184,8 +1181,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                                   SizedBox(
                                     width: double.infinity,
                                     child: Wrap(
-                                      alignment:
-                                          WrapAlignment.spaceBetween,
+                                      alignment: WrapAlignment.spaceBetween,
                                       crossAxisAlignment:
                                           WrapCrossAlignment.center,
                                       spacing: 8,
@@ -1268,9 +1264,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       children: [
                         Text(
                           t('overview.readiness.implementedTitle'),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelLarge?.copyWith(fontSize: 12),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontSize: 12),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -1292,9 +1287,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       children: [
                         Text(
                           t('overview.readiness.integrationTitle'),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelLarge?.copyWith(fontSize: 12),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontSize: 12),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -1318,9 +1312,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       children: [
                         Text(
                           t('overview.readiness.controlTitle'),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelLarge?.copyWith(fontSize: 12),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontSize: 12),
                         ),
                         const SizedBox(height: 4),
                         VyronStatusLabel(
@@ -1349,9 +1342,8 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                       children: [
                         Text(
                           t('overview.readiness.executorTitle'),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.labelLarge?.copyWith(fontSize: 12),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(fontSize: 12),
                         ),
                         const SizedBox(height: 4),
                         Text(

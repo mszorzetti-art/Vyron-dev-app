@@ -422,6 +422,7 @@ class _VyronSidebarContent extends StatelessWidget {
                       markSize: 22,
                       fontSize: 13,
                       variant: VyronMarkVariant.cobalt,
+                      framed: true,
                     ),
                   ),
                 ),
@@ -1263,7 +1264,7 @@ class _BrandDropdownBox extends StatelessWidget {
             key: const Key('vyron-global-brand-select'),
             value: effectiveValue,
             isDense: true,
-            isExpanded: compact,
+            isExpanded: true,
             dropdownColor: palette.surface,
             icon: Icon(
               Icons.keyboard_arrow_down_rounded,

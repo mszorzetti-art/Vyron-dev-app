@@ -949,15 +949,13 @@ const Map<String, String> enUS = {
   'common.showDetails': 'Show details',
   'common.hideDetails': 'Hide details',
   'state.insufficientDataTitle': 'Insufficient data in this scope',
-  'state.insufficientDataDesc':
-      'Not enough records exist under the current filter to compute this summary accurately.',
+  'state.insufficientDataDesc': 'Not enough records exist under the current filter to compute this summary accurately.',
   'state.unavailableTitle': 'Information unavailable',
   'state.unavailableDesc':
       'This data has not been synced or collected yet for the selected scope.',
   'state.notUpdatedYet': 'Not yet updated',
   'overview.attention.healthyTitle': 'Operations healthy and under control',
-  'overview.attention.healthyDesc':
-      'No critical locks, pending runs, or operational errors require immediate action.',
+  'overview.attention.healthyDesc': 'No critical locks, pending runs, or operational errors require immediate action.',
   'overview.attention.pausedTitle': 'Agents paused in current scope',
   'overview.attention.pausedDesc':
       'No agents are actively running in this scope; resume when ready.',
@@ -965,13 +963,11 @@ const Map<String, String> enUS = {
   'overview.intel.badge': 'VYRON INTELLIGENCE',
   'overview.intel.insufficientBadge': 'INSUFFICIENT DATA',
   'overview.safeguards.title': 'Operational readiness & safeguards',
-  'overview.safeguards.subtitle':
-      'Core status, Content Studio gates, automated publishing, and reconciliation',
+  'overview.safeguards.subtitle': 'Core status, Content Studio gates, automated publishing, and reconciliation',
   'analytics.synthesis.title': 'Period signal synthesis',
   'analytics.synthesis.subtitle':
       'Direct reading of active channels and tracked published items',
-  'analytics.synthesis.empty':
-      'Insufficient data under the current filter to synthesize traffic or conversion signals.',
+  'analytics.synthesis.empty': 'Insufficient data under the current filter to synthesize traffic or conversion signals.',
   'analytics.readiness.disclosureTitle':
       'Anomaly diagnostics & predictive readiness',
   'analytics.readiness.disclosureSubtitle':
@@ -984,8 +980,6 @@ const Map<String, String> enUS = {
   'finance.stageClarity.cashRule':
       'Net realized cash: sole authorized reinvestment baseline',
   'finance.fx.disclosureTitle': 'Reference FX conversion parameters',
-  'settings.disclosures.roadmapSubtitle':
-      'Separation across implemented core, active integration, and upcoming cycles',
-  'settings.disclosures.risksSubtitle':
-      'Audited P0, P1, and P2 controls governing publishing, finance, and security',
+  'settings.disclosures.roadmapSubtitle': 'Separation across implemented core, active integration, and upcoming cycles',
+  'settings.disclosures.risksSubtitle': 'Audited P0, P1, and P2 controls governing publishing, finance, and security',
 };

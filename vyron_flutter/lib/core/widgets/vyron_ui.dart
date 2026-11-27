@@ -1024,10 +1024,7 @@ class VyronFeedbackBanner extends StatelessWidget {
             ),
           ),
           if (onDismiss != null)
-            TextButton(
-              onPressed: onDismiss,
-              child: Text(dismissLabel ?? 'OK'),
-            ),
+            TextButton(onPressed: onDismiss, child: Text(dismissLabel ?? 'OK')),
         ],
       ),
     );
@@ -1126,55 +1123,72 @@ class _VyronDisclosureSectionState extends State<VyronDisclosureSection> {
                   horizontal: 18,
                   vertical: 12,
                 ),
-                child: Row(
-                  children: [
-                    if (widget.leadingIcon != null) ...[
-                      Icon(
-                        widget.leadingIcon,
-                        size: 16,
-                        color: palette.textMuted,
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            widget.title,
-                            style: Theme.of(context).textTheme.titleSmall,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compactHeader = constraints.maxWidth < 460;
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (widget.leadingIcon != null) ...[
+                          Icon(
+                            widget.leadingIcon,
+                            size: 16,
+                            color: palette.textMuted,
                           ),
-                          if (widget.subtitle != null &&
-                              widget.subtitle!.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              widget.subtitle!,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: palette.textMuted),
-                            ),
-                          ],
+                          const SizedBox(width: 10),
                         ],
-                      ),
-                    ),
-                    if (widget.badge != null && widget.badge!.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      VyronToneBadge(
-                        label: widget.badge!,
-                        tone: widget.badgeTone,
-                      ),
-                    ],
-                    const SizedBox(width: 8),
-                    AnimatedRotation(
-                      turns: _expanded ? 0.5 : 0.0,
-                      duration: const Duration(milliseconds: 160),
-                      child: Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 20,
-                        color: palette.textMuted,
-                      ),
-                    ),
-                  ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                widget.title,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              if (widget.subtitle != null &&
+                                  widget.subtitle!.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  widget.subtitle!,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: palette.textMuted),
+                                ),
+                              ],
+                              if (compactHeader &&
+                                  widget.badge != null &&
+                                  widget.badge!.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                VyronToneBadge(
+                                  label: widget.badge!,
+                                  tone: widget.badgeTone,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (!compactHeader &&
+                            widget.badge != null &&
+                            widget.badge!.isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          VyronToneBadge(
+                            label: widget.badge!,
+                            tone: widget.badgeTone,
+                          ),
+                        ],
+                        const SizedBox(width: 8),
+                        AnimatedRotation(
+                          turns: _expanded ? 0.5 : 0.0,
+                          duration: const Duration(milliseconds: 160),
+                          child: Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 20,
+                            color: palette.textMuted,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -1231,8 +1245,9 @@ class VyronAttentionStrip extends StatelessWidget {
     final bgColor = switch (tone) {
       VyronMetricTone.crimson => VyronColors.crimson.withValues(alpha: 0.09),
       VyronMetricTone.amber => VyronColors.amber.withValues(alpha: 0.09),
-      VyronMetricTone.cobalt =>
-        VyronColors.electricCobalt.withValues(alpha: 0.08),
+      VyronMetricTone.cobalt => VyronColors.electricCobalt.withValues(
+        alpha: 0.08,
+      ),
       VyronMetricTone.emerald => palette.surface,
       VyronMetricTone.neutral => palette.surface,
     };
@@ -1240,8 +1255,9 @@ class VyronAttentionStrip extends StatelessWidget {
     final borderColor = switch (tone) {
       VyronMetricTone.crimson => VyronColors.crimson.withValues(alpha: 0.35),
       VyronMetricTone.amber => VyronColors.amber.withValues(alpha: 0.35),
-      VyronMetricTone.cobalt =>
-        VyronColors.electricCobalt.withValues(alpha: 0.35),
+      VyronMetricTone.cobalt => VyronColors.electricCobalt.withValues(
+        alpha: 0.35,
+      ),
       VyronMetricTone.emerald => palette.panelBorder,
       VyronMetricTone.neutral => palette.panelBorder,
     };
@@ -1301,9 +1317,8 @@ class VyronAttentionStrip extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         detail,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: palette.textMuted,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: palette.textMuted),
                       ),
                     ],
                   ),
@@ -1385,135 +1400,129 @@ class VyronIntelligenceSpotlight extends StatelessWidget {
         border: Border.all(color: palette.panelBorder),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 3, color: accentColor),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isWide = constraints.maxWidth >= 640;
-                    final textColumn = Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          eyebrow,
-                          style: TextStyle(
-                            fontFamily: VyronTypography.mono,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.8,
-                            color: tone == VyronMetricTone.cobalt
-                                ? palette.cobaltText
-                                : accentColor,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          headline,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.titleMedium?.copyWith(fontSize: 16),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          explanation,
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: palette.textMuted,
-                            height: 1.45,
-                          ),
-                        ),
-                        if (evidence.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 16,
-                            runSpacing: 6,
-                            children: [
-                              for (final ev in evidence)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '${ev.label}: ',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(color: palette.textMuted),
-                                    ),
-                                    Text(
-                                      ev.value,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: palette.textPrimary,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    );
-
-                    if (actionLabel == null || onAction == null) {
-                      return textColumn;
-                    }
-
-                    final actionWidget = OutlinedButton(
-                      onPressed: onAction,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 40),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        side: BorderSide(color: palette.border),
-                        foregroundColor: palette.textPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 3,
+            child: ColoredBox(color: accentColor),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(21, 16, 18, 16),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 640;
+                final textColumn = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      eyebrow,
+                      style: TextStyle(
+                        fontFamily: VyronTypography.mono,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
+                        color: tone == VyronMetricTone.cobalt
+                            ? palette.cobaltText
+                            : accentColor,
                       ),
-                      child: Text(
-                        actionLabel!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    );
-
-                    if (isWide) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      headline,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontSize: 16),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      explanation,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.textMuted, height: 1.45),
+                    ),
+                    if (evidence.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 6,
                         children: [
-                          Expanded(child: textColumn),
-                          const SizedBox(width: 16),
-                          actionWidget,
+                          for (final ev in evidence)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${ev.label}: ',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: palette.textMuted),
+                                ),
+                                Text(
+                                  ev.value,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                        color: palette.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                              ],
+                            ),
                         ],
-                      );
-                    }
+                      ),
+                    ],
+                  ],
+                );
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        textColumn,
-                        const SizedBox(height: 12),
-                        actionWidget,
-                      ],
-                    );
-                  },
-                ),
-              ),
+                if (actionLabel == null || onAction == null) {
+                  return textColumn;
+                }
+
+                final actionWidget = OutlinedButton(
+                  onPressed: onAction,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    side: BorderSide(color: palette.border),
+                    foregroundColor: palette.textPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  child: Text(
+                    actionLabel!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                );
+
+                if (isWide) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: textColumn),
+                      const SizedBox(width: 16),
+                      actionWidget,
+                    ],
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    textColumn,
+                    const SizedBox(height: 12),
+                    actionWidget,
+                  ],
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1574,10 +1583,8 @@ class VyronStateNotice extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.textMuted,
-                    height: 1.45,
-                  ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.textMuted, height: 1.45),
                 ),
                 if (actionLabel != null && onAction != null) ...[
                   const SizedBox(height: 10),

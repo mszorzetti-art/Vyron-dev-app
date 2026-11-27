@@ -780,9 +780,11 @@ class _AutomationsScreenState extends ConsumerState<AutomationsScreen> {
                     if (constraints.maxWidth < 700) {
                       return Column(
                         children: [
-                          for (var idx = 0;
-                              idx < localizedJobRuns.length;
-                              idx++)
+                          for (
+                            var idx = 0;
+                            idx < localizedJobRuns.length;
+                            idx++
+                          )
                             VyronSectionDividerRow(
                               showTopBorder: idx > 0,
                               padding: const EdgeInsets.symmetric(vertical: 12),

@@ -14,9 +14,7 @@ import 'package:vyron/data/seed_data.dart';
 import 'package:vyron/data/storage/atomic_state_storage.dart';
 import 'package:vyron/domain/models/vyron_enums.dart';
 
-Widget _buildAuthorizedApp({
-  VyronThemeMode themeMode = VyronThemeMode.dark,
-}) {
+Widget _buildAuthorizedApp({VyronThemeMode themeMode = VyronThemeMode.dark}) {
   final session = buildAuthenticatedSession(
     VyronAccessSession.initial(),
     DateTime.now().millisecondsSinceEpoch,
@@ -114,6 +112,7 @@ void main() {
           lessThanOrEqualTo(844 * 0.15),
         );
 
+        final mobileFailures = <String>[];
         for (final module in allModules) {
           await tester.tap(drawerBtn);
           await tester.pumpAndSettle();
@@ -121,12 +120,13 @@ void main() {
           await tester.ensureVisible(navItem);
           await tester.tap(navItem);
           await tester.pumpAndSettle();
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: 'Mobile exception on ${module.wire}',
-          );
+          final ex = tester.takeException();
+          if (ex != null) {
+            final details = ex is FlutterError ? ex.toStringDeep() : '$ex';
+            mobileFailures.add('Mobile exception on ${module.wire}:\n$details');
+          }
         }
+        expect(mobileFailures, isEmpty, reason: mobileFailures.join('\n---\n'));
       },
     );
 
@@ -147,10 +147,7 @@ void main() {
 
         await tester.tap(disclosureTitle);
         await tester.pumpAndSettle();
-        expect(
-          find.text('Implementado (núcleo operacional)'),
-          findsOneWidget,
-        );
+        expect(find.text('Implementado (núcleo operacional)'), findsOneWidget);
 
         await tester.tap(disclosureTitle);
         await tester.pumpAndSettle();
@@ -158,37 +155,36 @@ void main() {
       },
     );
 
-    testWidgets(
-      'VyronToggleSwitch não-compacto garante alvo tátil >= 44px',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+    testWidgets('VyronToggleSwitch não-compacto garante alvo tátil >= 44px', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-        var enabled = false;
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: VyronTheme.dark(),
-            home: Scaffold(
-              body: Padding(
-                padding: const EdgeInsets.all(16),
-                child: VyronToggleSwitch(
-                  key: const Key('ergonomics-toggle-target'),
-                  value: enabled,
-                  label: 'Publicação automática',
-                  onChanged: (v) => enabled = v,
-                ),
+      var enabled = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: VyronTheme.dark(),
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: VyronToggleSwitch(
+                key: const Key('ergonomics-toggle-target'),
+                value: enabled,
+                label: 'Publicação automática',
+                onChanged: (v) => enabled = v,
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final size = tester.getSize(
-          find.byKey(const Key('ergonomics-toggle-target')),
-        );
-        expect(size.height, greaterThanOrEqualTo(44.0));
-      },
-    );
+      final size = tester.getSize(
+        find.byKey(const Key('ergonomics-toggle-target')),
+      );
+      expect(size.height, greaterThanOrEqualTo(44.0));
+    });
   });
 }

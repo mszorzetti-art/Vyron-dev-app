@@ -952,18 +952,14 @@ const Map<String, String> ptBR = {
   'common.showDetails': 'Ver detalhes',
   'common.hideDetails': 'Ocultar detalhes',
   'state.insufficientDataTitle': 'Dados insuficientes neste escopo',
-  'state.insufficientDataDesc':
-      'Não há registros suficientes no filtro atual para exibir esta síntese sem distorção.',
+  'state.insufficientDataDesc': 'Não há registros suficientes no filtro atual para exibir esta síntese sem distorção.',
   'state.unavailableTitle': 'Informação indisponível',
-  'state.unavailableDesc':
-      'Este dado ainda não foi sincronizado ou coletado para o escopo selecionado.',
+  'state.unavailableDesc': 'Este dado ainda não foi sincronizado ou coletado para o escopo selecionado.',
   'state.notUpdatedYet': 'Ainda não atualizado',
   'overview.attention.healthyTitle': 'Operação saudável e sob controle',
-  'overview.attention.healthyDesc':
-      'Nenhuma trava crítica, execução pendente ou falha operacional exige ação imediata.',
+  'overview.attention.healthyDesc': 'Nenhuma trava crítica, execução pendente ou falha operacional exige ação imediata.',
   'overview.attention.pausedTitle': 'Agentes em pausa operacional',
-  'overview.attention.pausedDesc':
-      'Nenhum agente está executando neste escopo; ative quando estiver pronto.',
+  'overview.attention.pausedDesc': 'Nenhum agente está executando neste escopo; ative quando estiver pronto.',
   'overview.attention.viewQueue': 'Abrir fila',
   'overview.intel.badge': 'INTELIGÊNCIA VYRON',
   'overview.intel.insufficientBadge': 'DADOS INSUFICIENTES',
@@ -973,12 +969,10 @@ const Map<String, String> ptBR = {
   'analytics.synthesis.title': 'Síntese de sinais do período',
   'analytics.synthesis.subtitle':
       'Leitura direta dos canais ativos e peças publicadas com rastreamento',
-  'analytics.synthesis.empty':
-      'Dados insuficientes no filtro atual para sintetizar sinais de tráfego ou conversão.',
+  'analytics.synthesis.empty': 'Dados insuficientes no filtro atual para sintetizar sinais de tráfego ou conversão.',
   'analytics.readiness.disclosureTitle':
       'Diagnóstico de anomalias e base preditiva',
-  'analytics.readiness.disclosureSubtitle':
-      'Alertas de cadência por canal e prontidão estrutural dos dados auditados',
+  'analytics.readiness.disclosureSubtitle': 'Alertas de cadência por canal e prontidão estrutural dos dados auditados',
   'finance.stageClarity.title': 'Separação obrigatória de capital',
   'finance.stageClarity.pendingRule':
       'Pendente: aguardando validação · nunca entra no caixa',

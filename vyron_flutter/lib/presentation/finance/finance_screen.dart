@@ -513,9 +513,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      for (var idx = 0;
-                          idx < selectedPointEntries.length;
-                          idx++)
+                      for (
+                        var idx = 0;
+                        idx < selectedPointEntries.length;
+                        idx++
+                      )
                         VyronSectionDividerRow(
                           showTopBorder: idx > 0,
                           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -675,9 +677,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                         if (tableCons.maxWidth < 500) {
                           return Column(
                             children: [
-                              for (var idx = 0;
-                                  idx < platformBreakdown.length;
-                                  idx++)
+                              for (
+                                var idx = 0;
+                                idx < platformBreakdown.length;
+                                idx++
+                              )
                                 VyronSectionDividerRow(
                                   showTopBorder: idx > 0,
                                   padding: const EdgeInsets.symmetric(
@@ -926,7 +930,10 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                           final twoCols = outCons.maxWidth >= 340;
                           final cards = [
                             _OutflowCard(
-                              label: translate(lang, 'finance.expensesRealized'),
+                              label: translate(
+                                lang,
+                                'finance.expensesRealized',
+                              ),
                               value: formatCurrencyForLang(
                                 summary.expensesCashOut,
                                 currency,
@@ -1571,12 +1578,12 @@ class _StageClarityDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(color: palette.textMuted, fontSize: 11),
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: palette.textMuted, fontSize: 11),
+          ),
         ),
       ],
     );
