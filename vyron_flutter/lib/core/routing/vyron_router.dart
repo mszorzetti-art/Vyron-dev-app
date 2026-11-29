@@ -448,6 +448,57 @@ final vyronRouterProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
+void navigateToVyronModuleWithRouter(
+  WidgetRef ref,
+  GoRouter router,
+  NavModule module, {
+  String? brandId,
+  bool setBrandId = false,
+  String? productId,
+  bool setProductId = false,
+  String? contentId,
+  bool setContentId = false,
+  String? automationId,
+  bool setAutomationId = false,
+  ContentSubView? contentSubView,
+  String? entityId,
+}) {
+  final resolvedBrandId =
+      brandId ?? (module == NavModule.brands ? entityId : null);
+  final resolvedProductId =
+      productId ?? (module == NavModule.products ? entityId : null);
+  final resolvedContentId =
+      contentId ?? (module == NavModule.content ? entityId : null);
+  final resolvedAutomationId =
+      automationId ?? (module == NavModule.automations ? entityId : null);
+
+  ref
+      .read(vyronStateProvider.notifier)
+      .navigate(
+        module,
+        brandId: resolvedBrandId,
+        setBrandId: setBrandId || module == NavModule.brands,
+        productId: resolvedProductId,
+        setProductId: setProductId || module == NavModule.products,
+        contentId: resolvedContentId,
+        setContentId: setContentId || module == NavModule.content,
+        automationId: resolvedAutomationId,
+        setAutomationId: setAutomationId || module == NavModule.automations,
+        contentSubView:
+            contentSubView ??
+            (module == NavModule.content ? ContentSubView.studio : null),
+      );
+
+  final resolvedEntity = switch (module) {
+    NavModule.brands => resolvedBrandId,
+    NavModule.products => resolvedProductId,
+    NavModule.content => resolvedContentId,
+    NavModule.automations => resolvedAutomationId,
+    _ => null,
+  };
+  router.go(vyronModulePath(module, entityId: resolvedEntity));
+}
+
 void navigateToVyronModule(
   WidgetRef ref,
   NavModule module, {
@@ -461,6 +512,24 @@ void navigateToVyronModule(
   bool setAutomationId = false,
   ContentSubView? contentSubView,
 }) {
+  final router = GoRouter.maybeOf(ref.context);
+  if (router != null) {
+    navigateToVyronModuleWithRouter(
+      ref,
+      router,
+      module,
+      brandId: brandId,
+      setBrandId: setBrandId,
+      productId: productId,
+      setProductId: setProductId,
+      contentId: contentId,
+      setContentId: setContentId,
+      automationId: automationId,
+      setAutomationId: setAutomationId,
+      contentSubView: contentSubView,
+    );
+    return;
+  }
   ref
       .read(vyronStateProvider.notifier)
       .navigate(
@@ -475,18 +544,6 @@ void navigateToVyronModule(
         setAutomationId: setAutomationId,
         contentSubView: contentSubView,
       );
-
-  final entityId = switch (module) {
-    NavModule.brands => brandId,
-    NavModule.products => productId,
-    NavModule.content => contentId,
-    NavModule.automations => automationId,
-    _ => null,
-  };
-  final router = GoRouter.maybeOf(ref.context);
-  if (router != null) {
-    router.go(vyronModulePath(module, entityId: entityId));
-  }
 }
 
 class _VyronModuleScrollView extends StatelessWidget {

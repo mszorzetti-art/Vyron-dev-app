@@ -1036,4 +1036,39 @@ const Map<String, String> enUS = {
   'content.calendar.noItemsDay': 'No content scheduled for this day.',
   'content.calendar.scheduleForDay': 'Schedule for this day',
   'content.calendar.scheduledCount': '{count} scheduled',
+  'charts.loadingState': 'Loading time series...',
+  'charts.singlePointHint':
+      'Only 1 record in range — add more days or widen the window to plot a trend.',
+  'charts.prevPointAria': 'Previous chart point',
+  'charts.nextPointAria': 'Next chart point',
+  'finance.stageMix.title':
+      'Isolated stage mix (pending never enters realized cash)',
+  'notifications.simulatedBadge': 'Simulated (Test)',
+  'notifications.simFeedbackDispatched':
+      'Simulated local notification dispatched to the Android shade and tagged in the center.',
+  'notifications.simFeedbackMuted':
+      'Simulated local notification sent to the Android shade (device is on Silent or Do Not Disturb).',
+  'notifications.simFeedbackCenterOnly':
+      'Test logged in the notification center. Enable Android notification permission or channel to show it in the system tray.',
+  'notifications.os.title': 'Device local notifications (Android)',
+  'notifications.os.active': 'Active in tray',
+  'notifications.os.permissionNeeded': 'Permission needed',
+  'notifications.os.blocked': 'Blocked in Android',
+  'notifications.os.unsupported': 'Local center (web/desktop)',
+  'notifications.os.channelActive':
+      'Android operational channel ready with sound and vibration following device ringer mode.',
+  'notifications.os.mutedNote':
+      'Device is on Silent or Do Not Disturb: notifications appear in the shade without sound.',
+  'notifications.os.vibrateNote':
+      'Device is on Vibrate mode: notifications vibrate without playing sound.',
+  'notifications.os.permissionNeededDesc':
+      'Allow Android notifications to receive simulated tests and local alerts in the system shade.',
+  'notifications.os.blockedDesc':
+      'Notification permission or channel is disabled in system settings. Open Android settings to re-enable.',
+  'notifications.os.unsupportedDesc':
+      'Native system shade dispatch runs on Android builds. In this environment, simulated alerts are logged locally in the center.',
+  'notifications.os.honestyNote':
+      'Local device alerts only (simulated tests or internal events). Server remote push is not active.',
+  'notifications.os.grantBtn': 'Allow on Android',
+  'notifications.os.settingsBtn': 'Open system settings',
 };

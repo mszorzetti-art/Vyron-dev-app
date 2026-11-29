@@ -422,6 +422,14 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _IsolatedStageMixStrip(
+          language: lang,
+          currency: currency,
+          receivedCashIn: summary.receivedCashIn,
+          confirmedCommercial: summary.confirmedCommercialResult,
+          pendingCommissions: summary.pendingCommissions,
+        ),
         const SizedBox(height: 18),
 
         // Interactive Cashflow Timeline
@@ -474,6 +482,8 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 points: chartPoints,
                 series: chartSeries,
                 formatValue: (v) => formatCurrencyForLang(v, currency, lang),
+                formatYAxis: (v) =>
+                    formatCompactCurrencyForLang(v, currency, lang),
                 semanticLabel: translate(lang, 'finance.chart.title'),
                 selectedPointId: selectedCashflowPoint?.id,
                 onSelectPoint: (pt, _) {
@@ -1964,3 +1974,150 @@ class _CreateFinanceEntryFormState
     );
   }
 }
+
+class _IsolatedStageMixStrip extends StatelessWidget {
+  const _IsolatedStageMixStrip({
+    required this.language,
+    required this.currency,
+    required this.receivedCashIn,
+    required this.confirmedCommercial,
+    required this.pendingCommissions,
+  });
+
+  final UiLanguage language;
+  final CurrencyCode currency;
+  final double receivedCashIn;
+  final double confirmedCommercial;
+  final double pendingCommissions;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cashVal = math.max(0.0, receivedCashIn);
+    final confirmedVal = math.max(0.0, confirmedCommercial);
+    final pendingVal = math.max(0.0, pendingCommissions);
+    final total = cashVal + confirmedVal + pendingVal;
+
+    final segments = <({String label, double value, Color color})>[
+      (
+        label: translate(language, 'finance.col.received'),
+        value: cashVal,
+        color: VyronColors.emerald,
+      ),
+      (
+        label: translate(language, 'finance.col.confirmed'),
+        value: confirmedVal,
+        color: VyronColors.electricCobalt,
+      ),
+      (
+        label: translate(language, 'finance.col.pending'),
+        value: pendingVal,
+        color: VyronColors.amber,
+      ),
+    ];
+
+    return VyronSurfacePanel(
+      key: const Key('finance-isolated-stage-mix'),
+      padding: VyronPanelPadding.sm,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            translate(language, 'finance.stageMix.title'),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: palette.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(
+              height: 6,
+              child: total <= 0
+                  ? ColoredBox(
+                      color: isDark
+                          ? VyronColors.graphite
+                          : palette.panelBorder,
+                    )
+                  : Row(
+                      children: [
+                        for (final seg in segments)
+                          if (seg.value > 0)
+                            Expanded(
+                              flex: math.max(
+                                1,
+                                ((seg.value / total) * 1000).round(),
+                              ),
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 1.5),
+                                color: seg.color,
+                              ),
+                            ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              for (final seg in segments)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: seg.color,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '${seg.label}: ',
+                              style: TextStyle(
+                                fontFamily: VyronTypography.sans,
+                                fontSize: 11,
+                                color: palette.textMuted,
+                              ),
+                            ),
+                            TextSpan(
+                              text: formatCompactCurrencyForLang(
+                                seg.value,
+                                currency,
+                                language,
+                              ),
+                              style: TextStyle(
+                                fontFamily: VyronTypography.mono,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: palette.textPrimary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+

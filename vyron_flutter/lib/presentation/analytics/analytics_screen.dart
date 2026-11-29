@@ -1037,6 +1037,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             points: analyticsPoints,
             series: seriesConfigs,
             formatValue: formatVal,
+            formatYAxis: _metric == AnalyticsMetricKey.epc
+                ? (v) => formatCompactCurrencyForLang(v, currency, lang)
+                : formatVal,
             semanticLabel: t('charts.timeSeriesAria', {
               'label': t('analytics.chart.title'),
             }),

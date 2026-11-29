@@ -123,8 +123,12 @@ class _VyronInteractiveComparisonChartState
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var idx = 0; idx < items.length; idx++) ...[
-                if (idx > 0) const SizedBox(height: 8),
-                _buildRow(items[idx], maxAbs, palette, isDark),
+                if (idx > 0)
+                  Divider(
+                    height: 1,
+                    color: palette.panelBorder.withValues(alpha: 0.55),
+                  ),
+                _buildRow(items[idx], idx, maxAbs, palette, isDark),
               ],
             ],
           ),
@@ -134,6 +138,7 @@ class _VyronInteractiveComparisonChartState
 
   Widget _buildRow(
     VyronComparisonBarItem item,
+    int index,
     double maxAbs,
     VyronPaletteExtension palette,
     bool isDark,
@@ -142,11 +147,12 @@ class _VyronInteractiveComparisonChartState
         item.isMissing || item.value == null || !item.value!.isFinite;
     final isSelected = widget.selectedId == item.id;
     final isHovered = _hoverId == item.id;
+    final isNegative = !isMissing && (item.value ?? 0.0) < 0;
     final factor = isMissing
         ? 0.0
         : ((item.value!.abs() / maxAbs).clamp(0.04, 1.0)).toDouble();
 
-    final barColor = !isMissing && (item.value ?? 0.0) < 0
+    final barColor = isNegative
         ? (isDark ? VyronColors.crimsonDarkText : VyronColors.crimsonLightText)
         : (item.color ?? VyronColors.electricCobalt);
 
@@ -157,6 +163,19 @@ class _VyronInteractiveComparisonChartState
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 8),
+              child: Text(
+                (index + 1).toString().padLeft(2, '0'),
+                style: TextStyle(
+                  fontFamily: VyronTypography.mono,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? palette.cobaltText : palette.textMuted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,8 +186,8 @@ class _VyronInteractiveComparisonChartState
                       text: item.label,
                       style: TextStyle(
                         fontFamily: VyronTypography.sans,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 12.5,
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                         color: palette.textPrimary,
                       ),
                       children: [
@@ -211,15 +230,19 @@ class _VyronInteractiveComparisonChartState
                     ? (isDark
                           ? VyronColors.amberDarkText
                           : VyronColors.amberLightText)
-                    : palette.textPrimary,
+                    : (isNegative
+                          ? (isDark
+                                ? VyronColors.crimsonDarkText
+                                : VyronColors.crimsonLightText)
+                          : palette.textPrimary),
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 7),
         SizedBox(
-          height: 8,
+          height: 7,
           width: double.infinity,
           child: isMissing
               ? CustomPaint(
@@ -231,13 +254,15 @@ class _VyronInteractiveComparisonChartState
                     children: [
                       Positioned.fill(
                         child: ColoredBox(
-                          color: isDark
-                              ? VyronColors.graphite
-                              : VyronColors.lightSurfaceAlt,
+                          color: (isDark
+                                  ? VyronColors.graphite
+                                  : VyronColors.lightSurfaceAlt)
+                              .withValues(alpha: isDark ? 0.72 : 1.0),
                         ),
                       ),
                       AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 200),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
                         widthFactor: factor,
                         heightFactor: 1,
                         alignment: Alignment.centerLeft,
@@ -247,12 +272,12 @@ class _VyronInteractiveComparisonChartState
                                   isHovered ||
                                   widget.selectedId == null)
                               ? 1.0
-                              : 0.65,
+                              : 0.52,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  barColor.withValues(alpha: 0.85),
+                                  barColor.withValues(alpha: 0.78),
                                   barColor,
                                 ],
                               ),
@@ -270,7 +295,7 @@ class _VyronInteractiveComparisonChartState
 
     if (widget.onSelect == null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: rowContent,
       );
     }
@@ -281,19 +306,21 @@ class _VyronInteractiveComparisonChartState
       child: Material(
         color: isSelected
             ? VyronColors.electricCobalt.withValues(alpha: 0.08)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(6),
+            : (isHovered
+                  ? VyronColors.electricCobalt.withValues(alpha: 0.03)
+                  : Colors.transparent),
+        borderRadius: BorderRadius.circular(7),
         child: InkWell(
           key: Key('vyron-bar-item-${item.id}'),
           onTap: () => widget.onSelect!(isSelected ? null : item),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(7),
           child: Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(7),
               border: Border.all(
                 color: isSelected
-                    ? VyronColors.electricCobalt
+                    ? VyronColors.electricCobalt.withValues(alpha: 0.65)
                     : Colors.transparent,
               ),
             ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/notifications/vyron_local_notifications.dart';
 import '../state/vyron_access_notifier.dart';
 
 /// Observador global de ciclo de vida Android/iOS e atividade do usuário:
@@ -43,6 +44,9 @@ class _VyronLifecycleObserverState extends ConsumerState<VyronLifecycleObserver>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     ref.read(vyronAccessProvider.notifier).onAppLifecycleStateChanged(state);
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(vyronOsNotificationStatusProvider.notifier).refresh());
+    }
   }
 
   @override

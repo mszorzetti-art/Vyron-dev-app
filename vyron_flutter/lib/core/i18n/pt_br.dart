@@ -1038,4 +1038,39 @@ const Map<String, String> ptBR = {
   'content.calendar.noItemsDay': 'Nenhuma peça agendada para este dia.',
   'content.calendar.scheduleForDay': 'Agendar para este dia',
   'content.calendar.scheduledCount': '{count} agendado(s)',
+  'charts.loadingState': 'Carregando série temporal...',
+  'charts.singlePointHint':
+      'Apenas 1 registro no intervalo — adicione mais dias ou amplie a janela para traçar tendência.',
+  'charts.prevPointAria': 'Ponto anterior no gráfico',
+  'charts.nextPointAria': 'Próximo ponto no gráfico',
+  'finance.stageMix.title':
+      'Proporção isolada por estágio (sem somar pendente ao caixa)',
+  'notifications.simulatedBadge': 'Simulada (Teste)',
+  'notifications.simFeedbackDispatched':
+      'Notificação local de teste enviada para a bandeja do Android e registrada como simulada.',
+  'notifications.simFeedbackMuted':
+      'Notificação local simulada enviada na bandeja do Android (aparelho em silêncio ou Não Perturbe).',
+  'notifications.simFeedbackCenterOnly':
+      'Teste registrado na central. Ative a permissão ou canal do Android para exibir na bandeja do sistema.',
+  'notifications.os.title': 'Notificações locais do dispositivo (Android)',
+  'notifications.os.active': 'Ativas na bandeja',
+  'notifications.os.permissionNeeded': 'Permissão pendente',
+  'notifications.os.blocked': 'Bloqueadas no Android',
+  'notifications.os.unsupported': 'Central local (web/desktop)',
+  'notifications.os.channelActive':
+      'Canal operacional Android pronto com som e vibração conforme modo do aparelho.',
+  'notifications.os.mutedNote':
+      'Aparelho em modo silencioso ou Não Perturbe: notificações aparecem na bandeja sem áudio.',
+  'notifications.os.vibrateNote':
+      'Aparelho em modo vibrar: notificações respeitam a vibração sem tocar som.',
+  'notifications.os.permissionNeededDesc':
+      'Autorize notificações no Android para receber alertas locais simulados e eventos na bandeja do sistema.',
+  'notifications.os.blockedDesc':
+      'Permissão ou canal desativado no sistema. Abra os Ajustes do Android para reativar.',
+  'notifications.os.unsupportedDesc':
+      'Disparo nativo na bandeja do sistema é ativo no build Android. Neste ambiente, alertas simulados ficam registrados na central.',
+  'notifications.os.honestyNote':
+      'Alertas locais neste aparelho (simulados ou eventos internos). Push remoto via servidor não está ativo.',
+  'notifications.os.grantBtn': 'Permitir no Android',
+  'notifications.os.settingsBtn': 'Abrir ajustes do sistema',
 };

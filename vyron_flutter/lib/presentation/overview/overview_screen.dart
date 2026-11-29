@@ -404,7 +404,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             points: interactivePoints,
             series: overviewSeriesConfig,
             formatValue: (v) => formatCurrencyForLang(v, currency, lang),
-            formatYAxis: (v) => formatCompactNumberForLang(v, lang),
+            formatYAxis: (v) => formatCompactCurrencyForLang(v, currency, lang),
             height: 235,
             semanticLabel: t('overview.chart.title'),
             selectedPointId: _selectedPointId,

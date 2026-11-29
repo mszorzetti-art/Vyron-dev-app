@@ -2208,7 +2208,7 @@ class VyronStateNotifier extends StateNotifier<VyronAppState> {
     );
   }
 
-  void simulateNotification() {
+  NotificationItem simulateNotification() {
     final prev = state.domain;
     final en = prev.settings.uiLanguage == UiLanguage.enUS;
     final now = _nowUtc();
@@ -2284,6 +2284,7 @@ class VyronStateNotifier extends StateNotifier<VyronAppState> {
       targetId: pick.targetId,
       brandId: pick.brandId,
       actionRequired: pick.actionRequired,
+      isSimulated: true,
     );
 
     _commitDomain(
@@ -2301,6 +2302,7 @@ class VyronStateNotifier extends StateNotifier<VyronAppState> {
         ),
       ),
     );
+    return item;
   }
 
   Future<void> resetDemoData() async {

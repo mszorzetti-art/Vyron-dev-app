@@ -405,6 +405,7 @@ class NotificationItem {
     this.targetId,
     this.brandId,
     this.actionRequired,
+    this.isSimulated = false,
   });
 
   final String id;
@@ -417,8 +418,9 @@ class NotificationItem {
   final String? targetId;
   final String? brandId;
   final bool? actionRequired;
+  final bool isSimulated;
 
-  NotificationItem copyWith({bool? read}) => NotificationItem(
+  NotificationItem copyWith({bool? read, bool? isSimulated}) => NotificationItem(
     id: id,
     type: type,
     title: title,
@@ -429,6 +431,7 @@ class NotificationItem {
     targetId: targetId,
     brandId: brandId,
     actionRequired: actionRequired,
+    isSimulated: isSimulated ?? this.isSimulated,
   );
 
   Map<String, dynamic> toJson() => {
@@ -442,6 +445,7 @@ class NotificationItem {
     if (targetId != null) 'targetId': targetId,
     if (brandId != null) 'brandId': brandId,
     if (actionRequired != null) 'actionRequired': actionRequired,
+    if (isSimulated) 'isSimulated': isSimulated,
   };
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) =>
@@ -456,6 +460,7 @@ class NotificationItem {
         targetId: json['targetId'] as String?,
         brandId: json['brandId'] as String?,
         actionRequired: json['actionRequired'] as bool?,
+        isSimulated: json['isSimulated'] as bool? ?? false,
       );
 }
 

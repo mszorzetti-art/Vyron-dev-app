@@ -445,4 +445,212 @@ void main() {
       },
     );
   });
+
+  group('Refinamento visual de gráficos — Eixos, estados e stepping mobile', () {
+    test('computeNiceYAxisBounds e formatCompactCurrencyForLang lidam com zero, negativos e milhões', () {
+      final zeroBounds = computeNiceYAxisBounds(const [0.0, 0.0]);
+      expect(zeroBounds.yMin, 0.0);
+      expect(zeroBounds.yMax, 100.0);
+
+      final signedBounds = computeNiceYAxisBounds(const [-1200.0, 2800.0]);
+      expect(signedBounds.yMin, lessThanOrEqualTo(-1200.0));
+      expect(signedBounds.yMax, greaterThanOrEqualTo(2800.0));
+      expect(signedBounds.step, greaterThan(0.0));
+
+      final millionBounds = computeNiceYAxisBounds(const [1850000.0, 4200000.0]);
+      expect(millionBounds.yMin, 0.0);
+      expect(millionBounds.yMax, greaterThanOrEqualTo(4200000.0));
+
+      final mixedGeom = TimeSeriesChartGeometry(
+        size: const Size(360, 220),
+        points: const [
+          VyronTimeSeriesPoint(
+            id: 'neg-1',
+            label: '01/11',
+            values: {'confirmed': -900.0},
+          ),
+          VyronTimeSeriesPoint(
+            id: 'pos-1',
+            label: '02/11',
+            values: {'confirmed': 2400.0},
+          ),
+        ],
+        visibleSeries: [_sampleSeries().first],
+        formatYAxis: (v) =>
+            formatCompactCurrencyForLang(v, CurrencyCode.brl, UiLanguage.ptBR),
+      );
+      expect(mixedGeom.yTicks.length, 5);
+      expect(mixedGeom.padLeft, inInclusiveRange(50.0, 84.0));
+      expect(mixedGeom.baselineY, inInclusiveRange(20.0, 192.0));
+
+      expect(
+        formatCompactCurrencyForLang(12500, CurrencyCode.brl, UiLanguage.ptBR),
+        r'R$ 12,5K',
+      );
+      expect(
+        formatCompactCurrencyForLang(1200000, CurrencyCode.usd, UiLanguage.enUS),
+        r'$1.2M',
+      );
+      expect(
+        formatCompactCurrencyForLang(-450, CurrencyCode.brl, UiLanguage.ptBR),
+        r'-R$ 450',
+      );
+      expect(
+        formatCompactCurrencyForLang(0, CurrencyCode.brl, UiLanguage.ptBR),
+        r'R$ 0',
+      );
+    });
+
+    testWidgets(
+      'Exibe skeleton de carregamento sem CircularProgressIndicator, aviso de 1 ponto e stepping mobile < > em 360x780',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        String? selectedId;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: VyronTheme.dark(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(14),
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    return Column(
+                      children: [
+                        VyronInteractiveTimeSeriesChart(
+                          language: UiLanguage.ptBR,
+                          isLoading: true,
+                          points: _samplePoints(),
+                          series: _sampleSeries(),
+                          formatValue: (v) => formatCurrencyForLang(
+                            v,
+                            CurrencyCode.brl,
+                            UiLanguage.ptBR,
+                          ),
+                          semanticLabel: 'Loading chart',
+                        ),
+                        const SizedBox(height: 12),
+                        VyronInteractiveTimeSeriesChart(
+                          language: UiLanguage.ptBR,
+                          points: [_samplePoints().first],
+                          series: _sampleSeries(),
+                          formatValue: (v) => formatCurrencyForLang(
+                            v,
+                            CurrencyCode.brl,
+                            UiLanguage.ptBR,
+                          ),
+                          semanticLabel: 'Single point chart',
+                        ),
+                        const SizedBox(height: 12),
+                        VyronInteractiveTimeSeriesChart(
+                          language: UiLanguage.ptBR,
+                          points: _samplePoints(),
+                          series: _sampleSeries(),
+                          formatValue: (v) => formatCurrencyForLang(
+                            v,
+                            CurrencyCode.brl,
+                            UiLanguage.ptBR,
+                          ),
+                          formatYAxis: (v) => formatCompactCurrencyForLang(
+                            v,
+                            CurrencyCode.brl,
+                            UiLanguage.ptBR,
+                          ),
+                          semanticLabel: 'Mobile stepping chart',
+                          selectedPointId: selectedId,
+                          onSelectPoint: (pt, _) =>
+                              setState(() => selectedId = pt?.id),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('vyron-chart-loading')), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(
+          find.byKey(const Key('vyron-chart-single-point-hint')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tester.ensureVisible(
+          find.byKey(const Key('vyron-chart-next-point')),
+        );
+        await tester.tap(find.byKey(const Key('vyron-chart-next-point')));
+        await tester.pumpAndSettle();
+        expect(selectedId, 'pt-1');
+        expect(tester.takeException(), isNull);
+
+        await tester.ensureVisible(
+          find.byKey(const Key('vyron-chart-next-point')),
+        );
+        await tester.tap(find.byKey(const Key('vyron-chart-next-point')));
+        await tester.pumpAndSettle();
+        expect(selectedId, 'pt-2');
+
+        await tester.ensureVisible(
+          find.byKey(const Key('vyron-chart-prev-point')),
+        );
+        await tester.tap(find.byKey(const Key('vyron-chart-prev-point')));
+        await tester.pumpAndSettle();
+        expect(selectedId, 'pt-1');
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'VyronInteractiveComparisonChart exibe ranking numérico e destaca valor negativo sem overflow',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: VyronTheme.dark(),
+            home: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(14),
+                child: VyronInteractiveComparisonChart(
+                  language: UiLanguage.ptBR,
+                  items: const [
+                    VyronComparisonBarItem(
+                      id: 'rank-a',
+                      label: 'Apex Hardware Studio',
+                      sublabel: 'Canal principal',
+                      value: 5400,
+                      formattedValue: r'R$ 5.400,00',
+                    ),
+                    VyronComparisonBarItem(
+                      id: 'rank-b',
+                      label: 'Veloce Lab',
+                      sublabel: 'Ajuste líquido negativo',
+                      value: -320,
+                      formattedValue: r'-R$ 320,00',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('01'), findsOneWidget);
+        expect(find.text('02'), findsOneWidget);
+        expect(find.text(r'-R$ 320,00'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }
+

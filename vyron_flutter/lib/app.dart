@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,17 +8,103 @@ import 'application/lifecycle/vyron_lifecycle_observer.dart';
 import 'application/state/vyron_access_notifier.dart';
 import 'application/state/vyron_state_notifier.dart';
 import 'core/i18n/translate.dart';
+import 'core/notifications/vyron_local_notifications.dart';
 import 'core/routing/vyron_router.dart';
 import 'core/theme/vyron_colors.dart';
 import 'core/theme/vyron_theme.dart';
 import 'core/widgets/vyron_mark.dart';
 import 'domain/models/vyron_enums.dart';
 
-class VyronBootstrapApp extends ConsumerWidget {
+class VyronBootstrapApp extends ConsumerStatefulWidget {
   const VyronBootstrapApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VyronBootstrapApp> createState() => _VyronBootstrapAppState();
+}
+
+class _VyronBootstrapAppState extends ConsumerState<VyronBootstrapApp> {
+  StreamSubscription<NotificationTapPayload>? _tapSub;
+  VyronLocalNotificationsService? _listeningService;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _attachNotificationService();
+    });
+  }
+
+  void _attachNotificationService() {
+    final service = ref.read(vyronLocalNotificationsProvider);
+    if (!identical(service, _listeningService)) {
+      _tapSub?.cancel();
+      _listeningService = service;
+      _tapSub = service.onNotificationTap.listen(_handleNotificationTap);
+    }
+    unawaited(_consumeInitialTap(service));
+  }
+
+  Future<void> _consumeInitialTap(VyronLocalNotificationsService service) async {
+    final initial = await service.consumeInitialTap();
+    if (!mounted || initial == null) return;
+    _handleNotificationTap(initial);
+  }
+
+  void _handleNotificationTap(NotificationTapPayload payload) {
+    if (!mounted) return;
+    if (payload.notificationId.isNotEmpty) {
+      ref
+          .read(vyronStateProvider.notifier)
+          .markNotificationRead(payload.notificationId);
+    }
+
+    final access = ref.read(vyronAccessProvider);
+    if (!access.isAuthorized || access.isHydrating) {
+      ref.read(pendingNotificationTapProvider.notifier).state = payload;
+      return;
+    }
+
+    ref.read(pendingNotificationTapProvider.notifier).state = null;
+    final router = ref.read(vyronRouterProvider);
+    navigateToVyronModuleWithRouter(
+      ref,
+      router,
+      payload.targetModule,
+      entityId: payload.targetId,
+    );
+  }
+
+  @override
+  void dispose() {
+    _tapSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<VyronAccessControllerState>(vyronAccessProvider, (prev, next) {
+      final wasReady =
+          (prev?.isAuthorized ?? false) && !(prev?.isHydrating ?? true);
+      final isReady = next.isAuthorized && !next.isHydrating;
+      if (!wasReady && isReady) {
+        final pending = ref.read(pendingNotificationTapProvider);
+        if (pending != null) {
+          ref.read(pendingNotificationTapProvider.notifier).state = null;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            final router = ref.read(vyronRouterProvider);
+            navigateToVyronModuleWithRouter(
+              ref,
+              router,
+              pending.targetModule,
+              entityId: pending.targetId,
+            );
+          });
+        }
+      }
+    });
+
     final vyronTheme = ref.watch(
       vyronStateProvider.select((s) => s.domain.settings.theme),
     );

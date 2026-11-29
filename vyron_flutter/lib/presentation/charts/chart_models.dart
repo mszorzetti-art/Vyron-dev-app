@@ -85,6 +85,87 @@ class ChartYTick {
   final double y;
 }
 
+@immutable
+class NiceYAxisBounds {
+  const NiceYAxisBounds({
+    required this.yMin,
+    required this.yMax,
+    required this.step,
+  });
+
+  final double yMin;
+  final double yMax;
+  final double step;
+}
+
+double _snapNiceStep(double rawStep) {
+  if (!rawStep.isFinite || rawStep <= 0) return 1.0;
+  final exp = (math.log(rawStep) / math.ln10).floor();
+  final base = math.pow(10.0, exp).toDouble();
+  final frac = rawStep / base;
+  if (frac <= 1.0) return 1.0 * base;
+  if (frac <= 2.0) return 2.0 * base;
+  if (frac <= 2.5) return 2.5 * base;
+  if (frac <= 5.0) return 5.0 * base;
+  return 10.0 * base;
+}
+
+double _nextNiceStep(double step) {
+  if (!step.isFinite || step <= 0) return 1.0;
+  final exp = (math.log(step) / math.ln10).floor();
+  final base = math.pow(10.0, exp).toDouble();
+  final frac = step / base;
+  if (frac < 1.99) return 2.0 * base;
+  if (frac < 2.49) return 2.5 * base;
+  if (frac < 4.99) return 5.0 * base;
+  return 10.0 * base;
+}
+
+/// Computes clean rounded Y-axis bounds producing 5 evenly spaced ticks (`4 * step`),
+/// handling all-zero, negative, tiny, and multi-million datasets cleanly.
+NiceYAxisBounds computeNiceYAxisBounds(List<double> values) {
+  final finite = values.where((v) => v.isFinite).toList();
+  if (finite.isEmpty) {
+    return const NiceYAxisBounds(yMin: 0.0, yMax: 100.0, step: 25.0);
+  }
+  final dataMin = finite.reduce(math.min);
+  final dataMax = finite.reduce(math.max);
+
+  if (dataMin >= 0.0 && dataMax <= 0.0) {
+    return const NiceYAxisBounds(yMin: 0.0, yMax: 100.0, step: 25.0);
+  }
+
+  if (dataMin >= 0.0) {
+    final targetMax = dataMax * 1.1;
+    final step = _snapNiceStep(targetMax / 4.0);
+    return NiceYAxisBounds(yMin: 0.0, yMax: step * 4.0, step: step);
+  }
+
+  if (dataMax <= 0.0) {
+    final targetAbs = dataMin.abs() * 1.1;
+    final step = _snapNiceStep(targetAbs / 4.0);
+    return NiceYAxisBounds(yMin: -step * 4.0, yMax: 0.0, step: step);
+  }
+
+  final rawSpan = (dataMax - dataMin) * 1.12;
+  var step = _snapNiceStep(rawSpan / 4.0);
+  for (var guard = 0; guard < 12; guard++) {
+    final minUnits = (dataMin / step).floor();
+    final maxUnits = (dataMax / step).ceil();
+    final spanUnits = maxUnits - minUnits;
+    if (spanUnits <= 4) {
+      final paddedMaxUnits = maxUnits + (4 - spanUnits);
+      return NiceYAxisBounds(
+        yMin: minUnits * step,
+        yMax: paddedMaxUnits * step,
+        step: step,
+      );
+    }
+    step = _nextNiceStep(step);
+  }
+  return NiceYAxisBounds(yMin: -step * 2.0, yMax: step * 2.0, step: step);
+}
+
 /// Pure geometric solver shared between CustomPainter and touch hit-testing
 /// so crosshair snapping, axis bounds, and label collision checks stay 100% deterministic.
 class TimeSeriesChartGeometry {
@@ -92,12 +173,12 @@ class TimeSeriesChartGeometry {
     required this.size,
     required this.points,
     required this.visibleSeries,
-    this.padLeft = 64.0,
+    VyronValueFormatter? formatYAxis,
+    double? padLeft,
     this.padRight = 18.0,
-    this.padTop = 18.0,
+    this.padTop = 20.0,
     this.padBottom = 28.0,
-  }) : innerWidth = math.max(1.0, size.width - padLeft - padRight),
-       innerHeight = math.max(1.0, size.height - padTop - padBottom) {
+  }) {
     final allValues = <double>[];
     for (final pt in points) {
       for (final s in visibleSeries) {
@@ -108,27 +189,40 @@ class TimeSeriesChartGeometry {
       }
     }
 
-    final rawMin = allValues.isEmpty
-        ? 0.0
-        : math.min(0.0, allValues.reduce(math.min));
-    final rawMax = allValues.isEmpty
-        ? 100.0
-        : math.max(1.0, allValues.reduce(math.max));
-    final span = math.max(rawMax - rawMin, 1.0);
-    yMin = rawMin < 0 ? rawMin - span * 0.08 : 0.0;
-    yMax = rawMax + span * 0.12;
-    yRange = math.max(yMax - yMin, 1.0);
+    final bounds = computeNiceYAxisBounds(allValues);
+    yMin = bounds.yMin;
+    yMax = bounds.yMax;
+    yRange = math.max(yMax - yMin, 1e-6);
+
+    if (padLeft != null) {
+      this.padLeft = padLeft;
+    } else if (formatYAxis != null) {
+      var maxLen = 0;
+      for (var i = 0; i < 5; i++) {
+        final tickVal = yMin + (yRange * (i / 4.0));
+        final formatted = formatYAxis(tickVal);
+        if (formatted.length > maxLen) {
+          maxLen = formatted.length;
+        }
+      }
+      this.padLeft = (maxLen * 6.4 + 14.0).clamp(50.0, 84.0).toDouble();
+    } else {
+      this.padLeft = 64.0;
+    }
+
+    innerWidth = math.max(1.0, size.width - this.padLeft - padRight);
+    innerHeight = math.max(1.0, size.height - padTop - padBottom);
   }
 
   final Size size;
   final List<VyronTimeSeriesPoint> points;
   final List<VyronSeriesConfig> visibleSeries;
-  final double padLeft;
+  late final double padLeft;
   final double padRight;
   final double padTop;
   final double padBottom;
-  final double innerWidth;
-  final double innerHeight;
+  late final double innerWidth;
+  late final double innerHeight;
 
   late final double yMin;
   late final double yMax;
@@ -145,7 +239,7 @@ class TimeSeriesChartGeometry {
     return padTop + innerHeight - ((value - yMin) / yRange) * innerHeight;
   }
 
-  double get baselineY => yAt(math.max(yMin, 0.0));
+  double get baselineY => yAt(0.0.clamp(yMin, yMax).toDouble());
 
   List<ChartYTick> get yTicks {
     const ratios = [0.0, 0.25, 0.5, 0.75, 1.0];

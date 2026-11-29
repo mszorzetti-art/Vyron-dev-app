@@ -6,6 +6,7 @@ import '../../core/i18n/domain_labels.dart';
 import '../../core/i18n/formatters.dart';
 import '../../core/i18n/seed_translations.dart';
 import '../../core/i18n/translate.dart';
+import '../../core/notifications/vyron_local_notifications.dart';
 import '../../core/routing/vyron_router.dart';
 import '../../core/theme/vyron_colors.dart';
 import '../../core/widgets/vyron_ui.dart';
@@ -31,6 +32,9 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   _NotificationFilter _filter = _NotificationFilter.all;
   bool _unreadOnlyToggle = false;
+  String? _simFeedback;
+  VyronMetricTone _simFeedbackTone = VyronMetricTone.cobalt;
+  bool _isDispatching = false;
 
   VyronMetricTone _badgeTone(NotificationType type) {
     switch (type) {
@@ -44,6 +48,48 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       case NotificationType.financial:
       case NotificationType.operational:
         return VyronMetricTone.cobalt;
+    }
+  }
+
+  Future<void> _handleSimulate(UiLanguage lang) async {
+    if (_isDispatching) return;
+    final notifier = ref.read(vyronStateProvider.notifier);
+    final item = notifier.simulateNotification();
+
+    setState(() => _isDispatching = true);
+    try {
+      final service = ref.read(vyronLocalNotificationsProvider);
+      final result = await service.showNotification(item, language: lang);
+      if (!mounted) return;
+      ref
+          .read(vyronOsNotificationStatusProvider.notifier)
+          .updateFromStatus(result.status);
+      setState(() {
+        if (result.dispatched) {
+          if (result.mutedByDevice) {
+            _simFeedback = translate(lang, 'notifications.simFeedbackMuted');
+            _simFeedbackTone = VyronMetricTone.amber;
+          } else {
+            _simFeedback = translate(
+              lang,
+              'notifications.simFeedbackDispatched',
+            );
+            _simFeedbackTone = VyronMetricTone.emerald;
+          }
+        } else {
+          _simFeedback = translate(
+            lang,
+            'notifications.simFeedbackCenterOnly',
+          );
+          _simFeedbackTone = result.status.supported
+              ? VyronMetricTone.amber
+              : VyronMetricTone.cobalt;
+        }
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isDispatching = false);
+      }
     }
   }
 
@@ -80,6 +126,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final appState = ref.watch(vyronStateProvider);
     final notifier = ref.read(vyronStateProvider.notifier);
+    final osStatusAsync = ref.watch(vyronOsNotificationStatusProvider);
+    final osStatus =
+        osStatusAsync.valueOrNull ?? OsNotificationStatus.unsupported();
     final domain = appState.domain;
     final lang = domain.settings.uiLanguage;
     final palette = context.vyronColors;
@@ -121,7 +170,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ),
             OutlinedButton.icon(
               key: const Key('notifications-simulate-btn'),
-              onPressed: notifier.simulateNotification,
+              onPressed: _isDispatching ? null : () => _handleSimulate(lang),
               icon: const Icon(Icons.notifications_active_outlined, size: 16),
               label: Text(translate(lang, 'notifications.simulate')),
             ),
@@ -135,7 +184,37 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+
+        _OsNotificationStatusCard(
+          status: osStatus,
+          language: lang,
+          onRequestPermission: () async {
+            await ref
+                .read(vyronOsNotificationStatusProvider.notifier)
+                .requestPermission();
+          },
+          onOpenSettings: () async {
+            await ref
+                .read(vyronLocalNotificationsProvider)
+                .openNotificationSettings();
+          },
+        ),
+
+        if (_simFeedback != null) ...[
+          const SizedBox(height: 10),
+          KeyedSubtree(
+            key: const Key('notifications-sim-feedback'),
+            child: VyronFeedbackBanner(
+              message: _simFeedback!,
+              tone: _simFeedbackTone,
+              dismissLabel: translate(lang, 'common.dismiss'),
+              onDismiss: () => setState(() => _simFeedback = null),
+            ),
+          ),
+        ],
+
+        const SizedBox(height: 14),
 
         Wrap(
           spacing: 12,
@@ -252,6 +331,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                                   ),
                                                   tone: _badgeTone(item.type),
                                                 ),
+                                                if (item.isSimulated)
+                                                  VyronToneBadge(
+                                                    label: translate(
+                                                      lang,
+                                                      'notifications.simulatedBadge',
+                                                    ),
+                                                    tone: VyronMetricTone.amber,
+                                                  ),
                                                 if (!item.read)
                                                   VyronToneBadge(
                                                     label: translate(
@@ -349,6 +436,137 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _OsNotificationStatusCard extends StatelessWidget {
+  const _OsNotificationStatusCard({
+    required this.status,
+    required this.language,
+    required this.onRequestPermission,
+    required this.onOpenSettings,
+  });
+
+  final OsNotificationStatus status;
+  final UiLanguage language;
+  final VoidCallback onRequestPermission;
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    late final VyronMetricTone tone;
+    late final String statusBadge;
+    late final String description;
+
+    if (!status.supported) {
+      tone = VyronMetricTone.neutral;
+      statusBadge = translate(language, 'notifications.os.unsupported');
+      description = translate(language, 'notifications.os.unsupportedDesc');
+    } else if (status.needsPermissionRequest) {
+      tone = VyronMetricTone.amber;
+      statusBadge = translate(language, 'notifications.os.permissionNeeded');
+      description = translate(
+        language,
+        'notifications.os.permissionNeededDesc',
+      );
+    } else if (status.needsSystemSettings) {
+      tone = VyronMetricTone.crimson;
+      statusBadge = translate(language, 'notifications.os.blocked');
+      description = translate(language, 'notifications.os.blockedDesc');
+    } else if (status.isMutedByDevice) {
+      tone = VyronMetricTone.amber;
+      statusBadge = translate(language, 'notifications.os.active');
+      description = translate(language, 'notifications.os.mutedNote');
+    } else if (status.ringerMode == OsRingerMode.vibrate) {
+      tone = VyronMetricTone.cobalt;
+      statusBadge = translate(language, 'notifications.os.active');
+      description = translate(language, 'notifications.os.vibrateNote');
+    } else {
+      tone = VyronMetricTone.emerald;
+      statusBadge = translate(language, 'notifications.os.active');
+      description = translate(language, 'notifications.os.channelActive');
+    }
+
+    return Container(
+      key: const Key('notifications-os-status-card'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: (isDark ? VyronColors.graphite : palette.surfaceAlt).withValues(
+          alpha: isDark ? 0.42 : 0.72,
+        ),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.panelBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Icon(
+                status.canDisplayNow
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                size: 16,
+                color: palette.cobaltText,
+              ),
+              Text(
+                translate(language, 'notifications.os.title'),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontSize: 13),
+              ),
+              VyronToneBadge(label: statusBadge, tone: tone),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: palette.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            translate(language, 'notifications.os.honestyNote'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: palette.textMuted,
+              fontSize: 11,
+            ),
+          ),
+          if (status.needsPermissionRequest || status.needsSystemSettings) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (status.needsPermissionRequest)
+                  ElevatedButton.icon(
+                    key: const Key('notifications-request-permission-btn'),
+                    onPressed: onRequestPermission,
+                    icon: const Icon(Icons.verified_user_outlined, size: 15),
+                    label: Text(translate(language, 'notifications.os.grantBtn')),
+                  ),
+                if (status.needsSystemSettings)
+                  OutlinedButton.icon(
+                    key: const Key('notifications-open-settings-btn'),
+                    onPressed: onOpenSettings,
+                    icon: const Icon(Icons.settings_outlined, size: 15),
+                    label: Text(
+                      translate(language, 'notifications.os.settingsBtn'),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

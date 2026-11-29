@@ -1,18 +1,16 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n/translate.dart';
 import '../../core/theme/vyron_colors.dart';
 import '../../domain/models/vyron_enums.dart';
 import 'chart_models.dart';
 
-typedef VyronPointSelectedCallback = void Function(
-  VyronTimeSeriesPoint? point,
-  int? index,
-);
+typedef VyronPointSelectedCallback =
+    void Function(VyronTimeSeriesPoint? point, int? index);
 
 class VyronInteractiveTimeSeriesChart extends StatefulWidget {
   const VyronInteractiveTimeSeriesChart({
@@ -29,6 +27,7 @@ class VyronInteractiveTimeSeriesChart extends StatefulWidget {
     this.emptyMessage,
     this.allowBarMode = true,
     this.initialDisplayMode = VyronChartDisplayMode.line,
+    this.isLoading = false,
   });
 
   final UiLanguage language;
@@ -43,6 +42,7 @@ class VyronInteractiveTimeSeriesChart extends StatefulWidget {
   final String? emptyMessage;
   final bool allowBarMode;
   final VyronChartDisplayMode initialDisplayMode;
+  final bool isLoading;
 
   @override
   State<VyronInteractiveTimeSeriesChart> createState() =>
@@ -104,7 +104,7 @@ class _VyronInteractiveTimeSeriesChartState
     final next = Map<String, bool>.from(_hiddenSeriesIds);
     next[id] = !(next[id] ?? false);
     final remaining = widget.series.where((s) => next[s.id] != true).length;
-    if (remaining == 0) return; // Mantém ao menos 1 série ativa
+    if (remaining == 0) return;
     setState(() {
       _hiddenSeriesIds = next;
     });
@@ -125,6 +125,16 @@ class _VyronInteractiveTimeSeriesChartState
     } else {
       _setDisplayMode(VyronChartDisplayMode.table);
     }
+  }
+
+  void _stepPoint(int delta) {
+    if (widget.points.isEmpty) return;
+    final baseIdx = _hoverIdx ?? _selectedIdx ?? (delta < 0 ? widget.points.length - 1 : 0);
+    final next = (_hoverIdx == null && _selectedIdx == null)
+        ? baseIdx
+        : (baseIdx + delta).clamp(0, widget.points.length - 1);
+    setState(() => _hoverIdx = next);
+    widget.onSelectPoint?.call(widget.points[next], next);
   }
 
   void _handleKeyEvent(KeyEvent event) {
@@ -158,6 +168,14 @@ class _VyronInteractiveTimeSeriesChartState
     final lang = widget.language;
     final points = widget.points;
 
+    if (widget.isLoading) {
+      return _ChartLoadingSkeleton(
+        key: const Key('vyron-chart-loading'),
+        height: widget.height,
+        label: translate(lang, 'charts.loadingState'),
+      );
+    }
+
     if (points.isEmpty) {
       return Container(
         key: const Key('vyron-chart-empty'),
@@ -165,7 +183,7 @@ class _VyronInteractiveTimeSeriesChartState
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 34),
         decoration: BoxDecoration(
           color: palette.background.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: palette.panelBorder),
         ),
         child: Column(
@@ -176,8 +194,9 @@ class _VyronInteractiveTimeSeriesChartState
             Text(
               widget.emptyMessage ?? translate(lang, 'charts.emptyPeriod'),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: palette.textMuted),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: palette.textMuted),
             ),
           ],
         ),
@@ -198,13 +217,15 @@ class _VyronInteractiveTimeSeriesChartState
       language: lang,
     );
 
-    final trackBg = isDark ? VyronColors.obsidianBlack : palette.surfaceAlt;
+    final effectiveYAxisFormatter = widget.formatYAxis ?? widget.formatValue;
+    final trackBg = isDark
+        ? VyronColors.obsidianBlack.withValues(alpha: 0.72)
+        : palette.surfaceAlt;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Legenda interativa + Limpar pin + Seletor Linhas / Barras / Tabela
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -237,17 +258,18 @@ class _VyronInteractiveTimeSeriesChartState
                       setState(() => _hoverIdx = null);
                       widget.onSelectPoint?.call(null, null);
                     },
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: BorderRadius.circular(6),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(5),
+                        color: VyronColors.electricCobalt.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
                         border: Border.all(
                           color: VyronColors.electricCobalt.withValues(
-                            alpha: 0.45,
+                            alpha: 0.42,
                           ),
                         ),
                       ),
@@ -265,6 +287,7 @@ class _VyronInteractiveTimeSeriesChartState
                             style: TextStyle(
                               fontFamily: VyronTypography.sans,
                               fontSize: 11,
+                              fontWeight: FontWeight.w500,
                               color: palette.cobaltText,
                             ),
                           ),
@@ -278,7 +301,7 @@ class _VyronInteractiveTimeSeriesChartState
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       color: trackBg,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(7),
                       border: Border.all(color: palette.panelBorder),
                     ),
                     child: SingleChildScrollView(
@@ -324,6 +347,40 @@ class _VyronInteractiveTimeSeriesChartState
             ),
           ],
         ),
+        if (points.length == 1) ...[
+          const SizedBox(height: 10),
+          Container(
+            key: const Key('vyron-chart-single-point-hint'),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: VyronColors.electricCobalt.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: VyronColors.electricCobalt.withValues(alpha: 0.25),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: palette.cobaltText,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    translate(lang, 'charts.singlePointHint'),
+                    style: TextStyle(
+                      fontFamily: VyronTypography.sans,
+                      fontSize: 11,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 180),
@@ -355,6 +412,7 @@ class _VyronInteractiveTimeSeriesChartState
                           size: chartSize,
                           points: points,
                           visibleSeries: visibleSeries,
+                          formatYAxis: effectiveYAxisFormatter,
                         );
 
                         void scrubAt(double dx) {
@@ -382,7 +440,7 @@ class _VyronInteractiveTimeSeriesChartState
                         final activeX = activeIdx != null
                             ? geometry.xAt(activeIdx)
                             : chartWidth / 2;
-                        const tooltipWidth = 242.0;
+                        const tooltipWidth = 246.0;
                         final flipLeft = activeX > chartWidth * 0.56;
                         final rawTooltipLeft = flipLeft
                             ? activeX - tooltipWidth - 12
@@ -446,8 +504,11 @@ class _VyronInteractiveTimeSeriesChartState
                                             palette: palette,
                                             isDark: isDark,
                                             formatYAxis:
-                                                widget.formatYAxis ??
-                                                widget.formatValue,
+                                                effectiveYAxisFormatter,
+                                            projectionLabel: translate(
+                                              lang,
+                                              'charts.projectionBadge',
+                                            ),
                                           )
                                         : _VyronTimeSeriesPainter(
                                             geometry: geometry,
@@ -456,8 +517,11 @@ class _VyronInteractiveTimeSeriesChartState
                                             palette: palette,
                                             isDark: isDark,
                                             formatYAxis:
-                                                widget.formatYAxis ??
-                                                widget.formatValue,
+                                                effectiveYAxisFormatter,
+                                            projectionLabel: translate(
+                                              lang,
+                                              'charts.projectionBadge',
+                                            ),
                                           ),
                                   ),
                                 ),
@@ -486,91 +550,253 @@ class _VyronInteractiveTimeSeriesChartState
                 ),
         ),
         const SizedBox(height: 10),
-        // Barra inferior permanente de leitura (essencial para touch e acessibilidade)
         Container(
           key: const Key('vyron-chart-readout'),
           padding: const EdgeInsets.only(top: 10),
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: palette.panelBorder)),
           ),
-          child: activePoint == null
-              ? Text(
-                  translate(lang, 'charts.hintInteract'),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: activePoint == null
+                    ? Text(
+                        translate(lang, 'charts.hintInteract'),
+                        style: TextStyle(
+                          fontFamily: VyronTypography.sans,
+                          fontSize: 11,
+                          color: palette.textMuted,
+                        ),
+                      )
+                    : Wrap(
+                        spacing: 12,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${widget.selectedPointId == activePoint.id ? '${translate(lang, 'charts.pinnedLabel')}: ' : ''}'
+                            '${activePoint.fullDateLabel ?? activePoint.label}',
+                            style: TextStyle(
+                              fontFamily: VyronTypography.mono,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: palette.textPrimary,
+                            ),
+                          ),
+                          for (final s in visibleSeries)
+                            if (activePoint.values[s.id] != null &&
+                                activePoint.values[s.id]!.isFinite)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: s.color,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: '${s.label}: ',
+                                            style: TextStyle(
+                                              fontFamily: VyronTypography.mono,
+                                              fontSize: 11,
+                                              color: palette.textMuted,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text:
+                                                (s.formatValue ??
+                                                    widget.formatValue)(
+                                                  activePoint.values[s.id]!,
+                                                ),
+                                            style: TextStyle(
+                                              fontFamily: VyronTypography.mono,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: palette.textPrimary,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          if (deltaText != null)
+                            Text(
+                              translate(lang, 'charts.deltaFromPrev', {
+                                'delta': deltaText,
+                              }),
+                              style: TextStyle(
+                                fontFamily: VyronTypography.mono,
+                                fontSize: 10,
+                                color: palette.textMuted,
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+              if (points.length > 1) ...[
+                const SizedBox(width: 8),
+                _StepPointButton(
+                  key: const Key('vyron-chart-prev-point'),
+                  icon: Icons.chevron_left_rounded,
+                  semanticLabel: translate(lang, 'charts.prevPointAria'),
+                  enabled: activeIdx == null || activeIdx > 0,
+                  onTap: () => _stepPoint(-1),
+                ),
+                const SizedBox(width: 4),
+                _StepPointButton(
+                  key: const Key('vyron-chart-next-point'),
+                  icon: Icons.chevron_right_rounded,
+                  semanticLabel: translate(lang, 'charts.nextPointAria'),
+                  enabled: activeIdx == null || activeIdx < points.length - 1,
+                  onTap: () => _stepPoint(1),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChartLoadingSkeleton extends StatelessWidget {
+  const _ChartLoadingSkeleton({
+    super.key,
+    required this.height,
+    required this.label,
+  });
+
+  final double height;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    final barColor = palette.textMuted.withValues(alpha: 0.14);
+    final plotColor = palette.textMuted.withValues(alpha: 0.08);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: palette.background.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.panelBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 68,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: barColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 48,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: barColor,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: VyronTypography.sans,
                     fontSize: 11,
                     color: palette.textMuted,
                   ),
-                )
-              : Wrap(
-                  spacing: 12,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      '${widget.selectedPointId == activePoint.id ? '${translate(lang, 'charts.pinnedLabel')}: ' : ''}'
-                      '${activePoint.fullDateLabel ?? activePoint.label}',
-                      style: TextStyle(
-                        fontFamily: VyronTypography.mono,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: palette.textPrimary,
-                      ),
-                    ),
-                    for (final s in visibleSeries)
-                      if (activePoint.values[s.id] != null &&
-                          activePoint.values[s.id]!.isFinite)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: s.color,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              '${s.label}: ',
-                              style: TextStyle(
-                                fontFamily: VyronTypography.mono,
-                                fontSize: 11,
-                                color: palette.textMuted,
-                              ),
-                            ),
-                            Text(
-                              (s.formatValue ?? widget.formatValue)(
-                                activePoint.values[s.id]!,
-                              ),
-                              style: TextStyle(
-                                fontFamily: VyronTypography.mono,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: palette.textPrimary,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                    if (deltaText != null)
-                      Text(
-                        translate(lang, 'charts.deltaFromPrev', {
-                          'delta': deltaText,
-                        }),
-                        style: TextStyle(
-                          fontFamily: VyronTypography.mono,
-                          fontSize: 10,
-                          color: palette.textMuted,
-                        ),
-                      ),
-                  ],
                 ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            height: math.max(96.0, height - 56.0),
+            decoration: BoxDecoration(
+              color: plotColor,
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepPointButton extends StatelessWidget {
+  const _StepPointButton({
+    super.key,
+    required this.icon,
+    required this.semanticLabel,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String semanticLabel;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semanticLabel,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.42,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(6),
+          child: Container(
+            width: 28,
+            height: 28,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? VyronColors.obsidianBlack.withValues(alpha: 0.7)
+                  : palette.surfaceAlt,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: palette.panelBorder),
+            ),
+            child: Icon(
+              icon,
+              size: 16,
+              color: enabled ? palette.textPrimary : palette.textMuted,
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -606,7 +832,7 @@ class _ChartModeButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(5),
           border: active
               ? Border.all(
-                  color: VyronColors.electricCobalt.withValues(alpha: 0.35),
+                  color: VyronColors.electricCobalt.withValues(alpha: 0.38),
                 )
               : null,
         ),
@@ -652,20 +878,24 @@ class _SeriesLegendChip extends StatelessWidget {
     final palette = context.vyronColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Opacity(
-      opacity: hidden ? 0.45 : 1.0,
+      opacity: hidden ? 0.42 : 1.0,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(6),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
             color: hidden
                 ? Colors.transparent
                 : (isDark
-                      ? VyronColors.obsidianBlack
-                      : VyronColors.coolWhite.withValues(alpha: 0.7)),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: palette.panelBorder),
+                      ? VyronColors.graphite.withValues(alpha: 0.42)
+                      : VyronColors.coolWhite.withValues(alpha: 0.68)),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: hidden
+                  ? palette.panelBorder
+                  : config.color.withValues(alpha: 0.28),
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -686,6 +916,7 @@ class _SeriesLegendChip extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: VyronTypography.sans,
                   fontSize: 11,
+                  fontWeight: hidden ? FontWeight.w400 : FontWeight.w500,
                   color: hidden ? palette.textMuted : palette.textPrimary,
                 ),
               ),
@@ -749,11 +980,13 @@ class _FloatingChartTooltip extends StatelessWidget {
         color: (isDark ? VyronColors.obsidianBlack : VyronColors.lightSurface)
             .withValues(alpha: 0.96),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: palette.border),
+        border: Border.all(
+          color: VyronColors.electricCobalt.withValues(alpha: 0.35),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.38 : 0.12),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.14),
+            blurRadius: 14,
             offset: const Offset(0, 4),
           ),
         ],
@@ -991,14 +1224,15 @@ void _paintYAxisAndGrid(
   VyronValueFormatter formatYAxis,
 ) {
   for (final tick in geometry.yTicks) {
+    final isBottom = tick.ratio == 0.0;
     final linePaint = Paint()
-      ..color = tick.ratio == 0
+      ..color = isBottom
           ? (isDark
-                ? Colors.white.withValues(alpha: 0.16)
-                : Colors.black.withValues(alpha: 0.16))
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.black.withValues(alpha: 0.14))
           : (isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.06))
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.black.withValues(alpha: 0.05))
       ..strokeWidth = 1.0;
 
     canvas.drawLine(
@@ -1024,6 +1258,86 @@ void _paintYAxisAndGrid(
     tp.paint(
       canvas,
       Offset(geometry.padLeft - 8 - tp.width, tick.y - tp.height / 2),
+    );
+  }
+
+  // Highlight zero baseline when zero falls inside a signed range
+  if (geometry.yMin < -1e-6 && geometry.yMax > 1e-6) {
+    final zeroPaint = Paint()
+      ..color = (isDark ? VyronColors.titanium : VyronColors.graphite)
+          .withValues(alpha: 0.34)
+      ..strokeWidth = 1.1;
+    canvas.drawLine(
+      Offset(geometry.padLeft, geometry.baselineY),
+      Offset(size.width - geometry.padRight, geometry.baselineY),
+      zeroPaint,
+    );
+  }
+}
+
+void _paintProjectionZone(
+  Canvas canvas,
+  Size size,
+  TimeSeriesChartGeometry geometry,
+  bool isDark,
+  String projectionLabel,
+) {
+  final firstProjIdx = geometry.points.indexWhere((pt) => pt.isProjection);
+  if (firstProjIdx < 0) return;
+
+  final startX = firstProjIdx > 0
+      ? (geometry.xAt(firstProjIdx - 1) + geometry.xAt(firstProjIdx)) / 2.0
+      : geometry.padLeft;
+  final rightEdge = size.width - geometry.padRight;
+  if (rightEdge - startX <= 12.0) return;
+
+  final zoneRect = Rect.fromLTRB(
+    startX,
+    geometry.padTop,
+    rightEdge,
+    geometry.padTop + geometry.innerHeight,
+  );
+  canvas.drawRect(
+    zoneRect,
+    Paint()
+      ..color = (isDark ? VyronColors.titanium : VyronColors.graphite)
+          .withValues(alpha: isDark ? 0.045 : 0.04),
+  );
+
+  final dividerPath = Path()
+    ..moveTo(startX, geometry.padTop)
+    ..lineTo(startX, geometry.padTop + geometry.innerHeight);
+  _drawDashedPath(
+    canvas,
+    dividerPath,
+    Paint()
+      ..color = (isDark ? VyronColors.amberDarkText : VyronColors.amberLightText)
+          .withValues(alpha: 0.42)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0,
+    3.5,
+    3.5,
+  );
+
+  if (rightEdge - startX >= 42.0) {
+    final badgeTp = TextPainter(
+      text: TextSpan(
+        text: projectionLabel,
+        style: TextStyle(
+          fontFamily: VyronTypography.mono,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+          color: isDark
+              ? VyronColors.amberDarkText
+              : VyronColors.amberLightText,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout(maxWidth: rightEdge - startX - 8.0);
+    badgeTp.paint(
+      canvas,
+      Offset(rightEdge - badgeTp.width - 6.0, geometry.padTop + 4.0),
     );
   }
 }
@@ -1093,6 +1407,7 @@ class _VyronTimeSeriesPainter extends CustomPainter {
     required this.palette,
     required this.isDark,
     required this.formatYAxis,
+    required this.projectionLabel,
   });
 
   final TimeSeriesChartGeometry geometry;
@@ -1101,6 +1416,7 @@ class _VyronTimeSeriesPainter extends CustomPainter {
   final VyronPaletteExtension palette;
   final bool isDark;
   final VyronValueFormatter formatYAxis;
+  final String projectionLabel;
 
   List<List<Offset>> _extractContiguousRuns(String seriesId) {
     final runs = <List<Offset>>[];
@@ -1149,8 +1465,8 @@ class _VyronTimeSeriesPainter extends CustomPainter {
     if (points.isEmpty) return;
 
     _paintYAxisAndGrid(canvas, size, geometry, palette, isDark, formatYAxis);
+    _paintProjectionZone(canvas, size, geometry, isDark, projectionLabel);
 
-    // Gradiente de área suavizado sob a série principal (respeitando runs contínuos)
     VyronSeriesConfig? primaryAreaSeries;
     for (final s in visibleSeries) {
       if (s.areaFill) {
@@ -1186,24 +1502,36 @@ class _VyronTimeSeriesPainter extends CustomPainter {
             Offset(0, geometry.padTop),
             Offset(0, geometry.baselineY),
             [
-              primaryAreaSeries.color.withValues(alpha: 0.24),
-              primaryAreaSeries.color.withValues(alpha: 0.01),
+              primaryAreaSeries.color.withValues(alpha: 0.22),
+              primaryAreaSeries.color.withValues(alpha: 0.08),
+              primaryAreaSeries.color.withValues(alpha: 0.0),
             ],
+            const [0.0, 0.55, 1.0],
           );
         canvas.drawPath(areaPath, areaPaint);
       }
     }
 
-    // Curvas suavizadas sem overshoot (nunca interpolando através de null)
     for (final s in visibleSeries) {
       final runs = _extractContiguousRuns(s.id);
       if (runs.isEmpty) continue;
       final path = _buildMonotonePath(runs);
+      final strokeW = s.strokeWidth ?? (s.dashed ? 1.85 : 2.35);
+
+      if (!s.dashed) {
+        final glowPaint = Paint()
+          ..color = s.color.withValues(alpha: 0.14)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeW + 3.0
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        canvas.drawPath(path, glowPaint);
+      }
 
       final strokePaint = Paint()
         ..color = s.color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s.strokeWidth ?? (s.dashed ? 1.85 : 2.35)
+        ..strokeWidth = strokeW
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
 
@@ -1214,20 +1542,34 @@ class _VyronTimeSeriesPainter extends CustomPainter {
       }
     }
 
-    // Crosshair vertical Cobalt no índice ativo
     if (activeIdx != null && activeIdx! < points.length) {
       final cx = geometry.xAt(activeIdx!);
       final crosshairPath = Path()
         ..moveTo(cx, geometry.padTop)
         ..lineTo(cx, geometry.padTop + geometry.innerHeight);
       final crosshairPaint = Paint()
-        ..color = VyronColors.electricCobalt.withValues(alpha: 0.55)
+        ..color = VyronColors.electricCobalt.withValues(alpha: 0.58)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2;
+        ..strokeWidth = 1.25;
       _drawDashedPath(canvas, crosshairPath, crosshairPaint, 3.0, 3.0);
     }
 
-    // Marcadores de ponto refinados + eixo X
+    // Terminal point ring accent on the primary solid series when no active scrub
+    if (primaryAreaSeries != null && !primaryAreaSeries.dashed) {
+      for (var i = points.length - 1; i >= 0; i--) {
+        final v = points[i].values[primaryAreaSeries.id];
+        if (v != null && v.isFinite) {
+          final terminalCenter = Offset(geometry.xAt(i), geometry.yAt(v));
+          canvas.drawCircle(
+            terminalCenter,
+            6.5,
+            Paint()..color = primaryAreaSeries.color.withValues(alpha: 0.16),
+          );
+          break;
+        }
+      }
+    }
+
     for (var i = 0; i < points.length; i++) {
       final cx = geometry.xAt(i);
       final isActive = activeIdx == i;
@@ -1242,8 +1584,8 @@ class _VyronTimeSeriesPainter extends CustomPainter {
         if (isActive || isPinned) {
           canvas.drawCircle(
             center,
-            isPinned ? 7.5 : 6.5,
-            Paint()..color = s.color.withValues(alpha: 0.2),
+            isPinned ? 8.0 : 6.8,
+            Paint()..color = s.color.withValues(alpha: 0.22),
           );
         }
 
@@ -1274,6 +1616,7 @@ class _VyronTimeSeriesPainter extends CustomPainter {
     return oldDelegate.activeIdx != activeIdx ||
         oldDelegate.selectedIdx != selectedIdx ||
         oldDelegate.isDark != isDark ||
+        oldDelegate.projectionLabel != projectionLabel ||
         oldDelegate.geometry.points != geometry.points ||
         oldDelegate.geometry.visibleSeries != geometry.visibleSeries ||
         oldDelegate.geometry.size != geometry.size;
@@ -1288,6 +1631,7 @@ class _VyronTimeSeriesBarPainter extends CustomPainter {
     required this.palette,
     required this.isDark,
     required this.formatYAxis,
+    required this.projectionLabel,
   });
 
   final TimeSeriesChartGeometry geometry;
@@ -1296,6 +1640,7 @@ class _VyronTimeSeriesBarPainter extends CustomPainter {
   final VyronPaletteExtension palette;
   final bool isDark;
   final VyronValueFormatter formatYAxis;
+  final String projectionLabel;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1304,6 +1649,7 @@ class _VyronTimeSeriesBarPainter extends CustomPainter {
     if (points.isEmpty || visibleSeries.isEmpty) return;
 
     _paintYAxisAndGrid(canvas, size, geometry, palette, isDark, formatYAxis);
+    _paintProjectionZone(canvas, size, geometry, isDark, projectionLabel);
 
     final slotWidth = points.length <= 1
         ? math.min(72.0, geometry.innerWidth * 0.45)
@@ -1325,8 +1671,8 @@ class _VyronTimeSeriesBarPainter extends CustomPainter {
         geometry.innerHeight,
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(highlightRect, const Radius.circular(4)),
-        Paint()..color = VyronColors.electricCobalt.withValues(alpha: 0.08),
+        RRect.fromRectAndRadius(highlightRect, const Radius.circular(5)),
+        Paint()..color = VyronColors.electricCobalt.withValues(alpha: 0.09),
       );
     }
 
@@ -1350,13 +1696,13 @@ class _VyronTimeSeriesBarPainter extends CustomPainter {
         final rect = Rect.fromLTWH(x, top, singleBarWidth, height);
         final rrect = RRect.fromRectAndCorners(
           rect,
-          topLeft: const Radius.circular(3),
-          topRight: const Radius.circular(3),
-          bottomLeft: v < 0 ? const Radius.circular(3) : Radius.zero,
-          bottomRight: v < 0 ? const Radius.circular(3) : Radius.zero,
+          topLeft: const Radius.circular(3.5),
+          topRight: const Radius.circular(3.5),
+          bottomLeft: v < 0 ? const Radius.circular(3.5) : Radius.zero,
+          bottomRight: v < 0 ? const Radius.circular(3.5) : Radius.zero,
         );
 
-        final opacity = (activeIdx == null || isHighlighted) ? 0.92 : 0.56;
+        final opacity = (activeIdx == null || isHighlighted) ? 0.94 : 0.56;
         final paint = Paint()..color = s.color.withValues(alpha: opacity);
         canvas.drawRRect(rrect, paint);
 
@@ -1380,6 +1726,7 @@ class _VyronTimeSeriesBarPainter extends CustomPainter {
     return oldDelegate.activeIdx != activeIdx ||
         oldDelegate.selectedIdx != selectedIdx ||
         oldDelegate.isDark != isDark ||
+        oldDelegate.projectionLabel != projectionLabel ||
         oldDelegate.geometry.points != geometry.points ||
         oldDelegate.geometry.visibleSeries != geometry.visibleSeries ||
         oldDelegate.geometry.size != geometry.size;

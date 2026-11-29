@@ -105,6 +105,44 @@ String formatCompactNumberForLang(
   return formatIntegerForLang(value, lang);
 }
 
+/// Compact monetary formatting tailored for chart axes so labels stay clean
+/// without losing currency identity or decimal locale conventions.
+String formatCompactCurrencyForLang(
+  double amount,
+  CurrencyCode currency, [
+  UiLanguage lang = UiLanguage.ptBR,
+]) {
+  final isNegative = amount < -1e-6;
+  final abs = amount.abs();
+  final prefix = switch ((lang, currency)) {
+    (UiLanguage.ptBR, CurrencyCode.brl) => r'R$ ',
+    (UiLanguage.ptBR, CurrencyCode.usd) => r'US$ ',
+    (UiLanguage.ptBR, CurrencyCode.eur) => '€ ',
+    (UiLanguage.enUS, CurrencyCode.brl) => r'R$',
+    (UiLanguage.enUS, CurrencyCode.usd) => r'$',
+    (UiLanguage.enUS, CurrencyCode.eur) => '€',
+  };
+
+  String core;
+  if (abs < 1e-6) {
+    core = '0';
+  } else if (abs >= 1000000) {
+    final m = abs / 1000000.0;
+    final digits = (m - m.roundToDouble()).abs() < 0.05 ? 0 : 1;
+    core = '${formatNumberForLang(m, lang, digits)}M';
+  } else if (abs >= 1000) {
+    final k = abs / 1000.0;
+    final digits = (k - k.roundToDouble()).abs() < 0.05 ? 0 : 1;
+    core = '${formatNumberForLang(k, lang, digits)}K';
+  } else if (abs < 10) {
+    core = formatNumberForLang(abs, lang, 2);
+  } else {
+    core = formatIntegerForLang(abs, lang);
+  }
+
+  return '${isNegative ? '-' : ''}$prefix$core';
+}
+
 class _DateParts {
   const _DateParts({
     required this.year,

@@ -1019,6 +1019,7 @@ NotificationItem localizeNotification(NotificationItem item, UiLanguage lang) {
     targetId: item.targetId,
     brandId: item.brandId,
     actionRequired: item.actionRequired,
+    isSimulated: item.isSimulated,
   );
 }
 

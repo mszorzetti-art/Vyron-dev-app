@@ -116,13 +116,21 @@ class VyronChartTimeframeToolbar extends StatelessWidget {
                                       ? activeBg
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(4),
+                                  border: range == item.$1
+                                      ? Border.all(
+                                          color: VyronColors.electricCobalt
+                                              .withValues(alpha: 0.42),
+                                        )
+                                      : null,
                                 ),
                                 child: Text(
                                   item.$2,
                                   style: TextStyle(
                                     fontFamily: VyronTypography.sans,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: range == item.$1
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
                                     color: range == item.$1
                                         ? palette.textPrimary
                                         : palette.textMuted,
