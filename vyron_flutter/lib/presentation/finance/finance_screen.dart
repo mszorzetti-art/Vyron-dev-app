@@ -2026,7 +2026,7 @@ class _IsolatedStageMixStrip extends StatelessWidget {
           Text(
             translate(language, 'finance.stageMix.title'),
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: palette.textSecondary,
+              color: palette.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -18,7 +18,7 @@ import 'package:vyron/domain/models/vyron_enums.dart';
 class _MockNativeChannelHarness {
   _MockNativeChannelHarness({
     Map<String, Object?>? statusOverride,
-    Map<String, Object?>? initialPayload,
+    this.initialPayload,
   }) : statusMap =
            statusOverride ??
            <String, Object?>{
@@ -34,12 +34,11 @@ class _MockNativeChannelHarness {
              'ringerMode': 'normal',
              'interruptionFilter': 'all',
              'canDisplayNow': true,
-           },
-       _initialPayload = initialPayload;
+           };
 
   final List<MethodCall> recordedCalls = <MethodCall>[];
   Map<String, Object?> statusMap;
-  Map<String, Object?>? _initialPayload;
+  Map<String, Object?>? initialPayload;
   bool openSettingsResult = true;
   bool dispatchSuccess = true;
   String dispatchReason = 'dispatched';
@@ -69,8 +68,8 @@ class _MockNativeChannelHarness {
           'status': statusMap,
         };
       case 'consumeInitialNotificationPayload':
-        final payload = _initialPayload;
-        _initialPayload = null;
+        final payload = initialPayload;
+        initialPayload = null;
         return payload;
       default:
         return null;
@@ -304,7 +303,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('vyron-mobile-notifications-btn')));
+        await tester.tap(find.byKey(const Key('vyron-header-notifications-btn')));
         await tester.pumpAndSettle();
 
         expect(
@@ -357,9 +356,9 @@ void main() {
             'supported': true,
             'apiLevel': 34,
             'permissionStatus': 'denied',
-            'areNotificationsEnabled': false,
+            'areNotificationsEnabled': true,
             'channelId': 'vyron_operational_alerts_v1',
-            'channelEnabled': false,
+            'channelEnabled': true,
             'channelImportance': 4,
             'channelSoundEnabled': true,
             'channelVibrationEnabled': true,
@@ -390,26 +389,14 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('vyron-mobile-notifications-btn')));
+        await tester.tap(find.byKey(const Key('vyron-header-notifications-btn')));
         await tester.pumpAndSettle();
 
         expect(
           find.byKey(const Key('notifications-request-permission-btn')),
           findsOneWidget,
         );
-        expect(
-          find.byKey(const Key('notifications-open-settings-btn')),
-          findsOneWidget,
-        );
-
-        await tester.tap(
-          find.byKey(const Key('notifications-open-settings-btn')),
-        );
-        await tester.pumpAndSettle();
-        expect(
-          harness.recordedCalls.any((c) => c.method == 'openNotificationSettings'),
-          isTrue,
-        );
+        expect(find.text('Permissão pendente'), findsOneWidget);
 
         await tester.tap(
           find.byKey(const Key('notifications-request-permission-btn')),
@@ -422,6 +409,75 @@ void main() {
           isTrue,
         );
         expect(find.text('Ativas na bandeja'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Estado com permissão negada permanentemente oferece Abrir ajustes do sistema
+        const permDeniedChannel = MethodChannel(
+          'com.marcuszorzetti.vyron/notifications_ui_perm_denied',
+        );
+        final permDeniedHarness = _MockNativeChannelHarness(
+          statusOverride: <String, Object?>{
+            'supported': true,
+            'apiLevel': 34,
+            'permissionStatus': 'permanentlyDenied',
+            'areNotificationsEnabled': false,
+            'channelId': 'vyron_operational_alerts_v1',
+            'channelEnabled': false,
+            'channelImportance': 0,
+            'channelSoundEnabled': false,
+            'channelVibrationEnabled': false,
+            'ringerMode': 'normal',
+            'interruptionFilter': 'all',
+            'canDisplayNow': false,
+          },
+        );
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              permDeniedChannel,
+              permDeniedHarness.handleMethodCall,
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(permDeniedChannel, null);
+        });
+
+        final permDeniedService = MethodChannelVyronLocalNotifications(
+          channel: permDeniedChannel,
+          forceAndroidSupportForTest: true,
+        );
+        addTearDown(permDeniedService.dispose);
+
+        await tester.pumpWidget(
+          _buildApp(
+            notificationService: permDeniedService,
+            initialSession: activeSession,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('vyron-header-notifications-btn')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bloqueadas no Android'), findsOneWidget);
+        expect(
+          find.byKey(const Key('notifications-request-permission-btn')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('notifications-open-settings-btn')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const Key('notifications-open-settings-btn')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          permDeniedHarness.recordedCalls.any(
+            (c) => c.method == 'openNotificationSettings',
+          ),
+          isTrue,
+        );
         expect(tester.takeException(), isNull);
       },
     );

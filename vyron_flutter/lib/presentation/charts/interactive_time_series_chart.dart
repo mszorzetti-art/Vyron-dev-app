@@ -373,7 +373,7 @@ class _VyronInteractiveTimeSeriesChartState
                     style: TextStyle(
                       fontFamily: VyronTypography.sans,
                       fontSize: 11,
-                      color: palette.textSecondary,
+                      color: palette.textPrimary,
                     ),
                   ),
                 ),

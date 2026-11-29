@@ -617,12 +617,12 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: VyronTheme.dark(),
-            home: Scaffold(
+            home: const Scaffold(
               body: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: EdgeInsets.all(14),
                 child: VyronInteractiveComparisonChart(
                   language: UiLanguage.ptBR,
-                  items: const [
+                  items: [
                     VyronComparisonBarItem(
                       id: 'rank-a',
                       label: 'Apex Hardware Studio',
