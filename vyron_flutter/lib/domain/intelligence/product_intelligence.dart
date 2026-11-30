@@ -125,7 +125,7 @@ ProductPlainSummary evaluateProductPlainSummary(
           ? 'Blocked by market rules (${product.complianceMarket}) — do not promote right now.'
           : 'Bloqueado nas regras do mercado (${product.complianceMarket}) — não é recomendado divulgar.',
     );
-  } else if (product.complianceState == ComplianceState.pendingReview) {
+  } else if (product.complianceState == ComplianceState.pending) {
     cautions.add(
       en
           ? 'Needs a quick rules check for ${product.complianceMarket} before approving.'
