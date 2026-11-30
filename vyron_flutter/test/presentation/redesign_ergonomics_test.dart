@@ -15,7 +15,10 @@ import 'package:vyron/data/seed_data.dart';
 import 'package:vyron/data/storage/atomic_state_storage.dart';
 import 'package:vyron/domain/models/vyron_enums.dart';
 
-Widget _buildAuthorizedApp({VyronThemeMode themeMode = VyronThemeMode.dark}) {
+Widget _buildAuthorizedApp({
+  VyronThemeMode themeMode = VyronThemeMode.dark,
+  UiLanguage language = UiLanguage.ptBR,
+}) {
   final session = buildAuthenticatedSession(
     VyronAccessSession.initial(),
     DateTime.now().millisecondsSinceEpoch,
@@ -23,7 +26,10 @@ Widget _buildAuthorizedApp({VyronThemeMode themeMode = VyronThemeMode.dark}) {
   final accessStorage = InMemoryAccessStorage(session);
   final seeded = buildInitialVyronState();
   final state = seeded.copyWith(
-    settings: seeded.settings.copyWith(theme: themeMode),
+    settings: seeded.settings.copyWith(
+      theme: themeMode,
+      uiLanguage: language,
+    ),
   );
   final stateStorage = InMemoryVyronStateStorage();
   unawaited(stateStorage.saveState(state));
@@ -168,7 +174,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Permanent dummy healthy banner removed
-        expect(find.text('Operação saudável e sob controle'), findsNothing);
+        expect(find.text('Operação estável e sob controle'), findsNothing);
         expect(
           find.byKey(const Key('overview-intelligence-hero')),
           findsOneWidget,
@@ -184,18 +190,18 @@ void main() {
           }
         }
 
-        final disclosureTitle = find.text('Prontidão e travas operacionais');
+        final disclosureTitle = find.text('Segurança e funcionamento');
         await tester.ensureVisible(disclosureTitle);
         expect(disclosureTitle, findsOneWidget);
-        expect(find.text('Implementado (núcleo operacional)'), findsNothing);
+        expect(find.text('O que já funciona'), findsNothing);
 
         await tester.tap(disclosureTitle);
         await tester.pumpAndSettle();
-        expect(find.text('Implementado (núcleo operacional)'), findsOneWidget);
+        expect(find.text('O que já funciona'), findsOneWidget);
 
         await tester.tap(disclosureTitle);
         await tester.pumpAndSettle();
-        expect(find.text('Implementado (núcleo operacional)'), findsNothing);
+        expect(find.text('O que já funciona'), findsNothing);
       },
     );
 
@@ -251,5 +257,65 @@ void main() {
       );
       expect(size.height, greaterThanOrEqualTo(44.0));
     });
+
+    testWidgets(
+      'Início responde em linguagem natural o estado do negócio, o que o Vyron está fazendo e ações principais em 390x844',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(_buildAuthorizedApp());
+        await tester.pumpAndSettle();
+
+        expect(find.text('Em caixa (já recebido)'), findsOneWidget);
+        expect(find.text('Vendas confirmadas'), findsOneWidget);
+        expect(find.text('Aguardando confirmação'), findsOneWidget);
+        expect(find.byKey(const Key('overview-intelligence-hero')), findsOneWidget);
+        expect(find.byKey(const Key('overview-working-panel')), findsOneWidget);
+        expect(find.byKey(const Key('overview-actions-panel')), findsOneWidget);
+        expect(find.text('O que o Vyron está fazendo'), findsOneWidget);
+        expect(find.text('Principais ações'), findsOneWidget);
+        expect(find.text('Pausar tudo'), findsOneWidget);
+
+        // No legacy corporate/technical jargon on Home
+        expect(find.textContaining('STOP ALL'), findsNothing);
+        expect(find.textContaining('manifesto SHA-256'), findsNothing);
+        expect(find.textContaining('Prontidão e travas'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Alternância para inglês mantém navegação, Controle do Vyron, Mais e Início consistentes',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          _buildAuthorizedApp(language: UiLanguage.enUS),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Products'), findsOneWidget);
+        expect(find.text('Content'), findsOneWidget);
+        expect(find.text('Finance'), findsOneWidget);
+        expect(find.text('More'), findsOneWidget);
+        expect(find.text('What Vyron is doing'), findsOneWidget);
+        expect(find.text('Quick actions'), findsOneWidget);
+        expect(find.text('Pause all'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('More options'), findsOneWidget);
+        expect(find.text('Business & reach'), findsOneWidget);
+        expect(find.text('Automations & history'), findsOneWidget);
+        expect(find.text('System & account'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

@@ -223,25 +223,28 @@ class _SystemControlModalBodyState
           ),
         ],
         const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 10,
+          runSpacing: 8,
           children: [
             OutlinedButton(
               onPressed: () => Navigator.of(context).pop(),
               style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 44),
                 side: BorderSide(color: palette.border),
                 foregroundColor: palette.textPrimary,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
               child: Text(translate(lang, 'common.cancel')),
             ),
-            const SizedBox(width: 10),
             ElevatedButton(
               key: const Key('vyron-control-confirm'),
               onPressed: resumeBlocked ? null : _submit,
               style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, 44),
                 backgroundColor: widget.mode == SystemControlModalMode.halt
                     ? (isDark
                           ? VyronColors.crimson

@@ -69,7 +69,7 @@ void main() {
       expect(pt.hasData, isFalse);
       expect(pt.spotlightKind, VyronIntelligenceKind.insufficientData);
       expect(pt.tone, VyronIntelligenceTone.neutral);
-      expect(pt.headline, 'Dados insuficientes neste escopo');
+      expect(pt.headline, 'Ainda faltam dados nesse filtro');
 
       final en = computeOverviewIntelligence(
         emptyDomain,
@@ -80,7 +80,7 @@ void main() {
       );
       expect(en.hasData, isFalse);
       expect(en.spotlightKind, VyronIntelligenceKind.insufficientData);
-      expect(en.headline, 'Insufficient operational data in this scope');
+      expect(en.headline, 'Not enough data in this filter yet');
     });
 
     test('prioritizes systemHalted with halted healthState', () {

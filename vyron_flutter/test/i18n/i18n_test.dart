@@ -10,9 +10,9 @@ import 'package:vyron/domain/models/vyron_enums.dart';
 
 void main() {
   group('Lote 2 — Internacionalização (PT-BR / EN-US) e Formatadores', () {
-    test('dicionários PT-BR e EN-US possuem 984 chaves com 100% de paridade e placeholders idênticos', () {
-      expect(ptBR.length, 984);
-      expect(enUS.length, 984);
+    test('dicionários PT-BR e EN-US possuem 996 chaves com 100% de paridade e placeholders idênticos', () {
+      expect(ptBR.length, 996);
+      expect(enUS.length, 996);
 
       final parity = validateDictionaryParity();
       expect(parity.missingInEn, isEmpty);
@@ -154,14 +154,14 @@ void main() {
         '-€1,234.50',
       );
 
-      expect(translate(UiLanguage.enUS, 'controls.stopAll'), 'STOP ALL');
+      expect(translate(UiLanguage.enUS, 'controls.stopAll'), 'Pause all');
       expect(
         translate(UiLanguage.ptBR, 'controls.title'),
-        'CONTROLES DO SISTEMA',
+        'Controle do Vyron',
       );
       expect(
         translate(UiLanguage.ptBR, 'nav.notificationsAria', {'count': 3}),
-        'Notificações (3 não lidas)',
+        'Notificações (3 novas)',
       );
     });
 

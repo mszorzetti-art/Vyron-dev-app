@@ -50,16 +50,16 @@ void main() {
           find.byKey(const Key('overview-intelligence-hero')),
           findsOneWidget,
         );
-        expect(find.text('Caixa recebido líquido'), findsOneWidget);
-        expect(find.text('Resultado comercial confirmado'), findsOneWidget);
-        expect(find.text('Comissões pendentes (não-caixa)'), findsOneWidget);
+        expect(find.text('Em caixa (já recebido)'), findsOneWidget);
+        expect(find.text('Vendas confirmadas'), findsOneWidget);
+        expect(find.text('Aguardando confirmação'), findsOneWidget);
 
         final brandBar = find.byKey(const Key('vyron-bar-item-brand-apex'));
         await tester.ensureVisible(brandBar);
         await tester.tap(brandBar);
         await tester.pumpAndSettle();
 
-        expect(find.text('Abrir detalhes da marca'), findsOneWidget);
+        expect(find.text('Abrir marca'), findsOneWidget);
 
         final quickHalt = find.byKey(const Key('overview-quick-halt-btn'));
         await tester.ensureVisible(quickHalt);
@@ -84,7 +84,7 @@ void main() {
         find.byKey(const Key('overview-intelligence-hero')),
         findsOneWidget,
       );
-      expect(find.text('Caixa recebido líquido'), findsOneWidget);
+      expect(find.text('Em caixa (já recebido)'), findsOneWidget);
     });
 
     testWidgets(

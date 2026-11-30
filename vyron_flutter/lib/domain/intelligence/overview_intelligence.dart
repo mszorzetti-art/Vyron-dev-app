@@ -209,12 +209,12 @@ OverviewIntelligenceReport computeOverviewIntelligence(
     attentionItems.add(
       VyronPriorityAttentionItem(
         id: 'att-halted',
-        title: en ? 'System controls halted' : 'Controles do sistema parados',
+        title: en ? 'Everything is paused' : 'Tudo está pausado',
         detail: en
-            ? 'Automated tasks and external deliveries are blocked until reconciliation and resume.'
-            : 'Execuções automáticas e envios externos permanecem bloqueados até reconciliação.',
+            ? 'Automations and external sends are paused until you resume.'
+            : 'Automações e envios estão parados até você retomar a operação.',
         targetModule: NavModule.automations,
-        ctaLabel: en ? 'Review controls' : 'Abrir controles',
+        ctaLabel: en ? 'View controls' : 'Ver controle',
         tone: VyronIntelligenceTone.crimson,
       ),
     );
@@ -225,13 +225,13 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       VyronPriorityAttentionItem(
         id: 'att-orphans',
         title: en
-            ? '${orphanedJobs.length} pending run blocking resume'
-            : '${orphanedJobs.length} execução(ões) pendente(s) travando retomada',
+            ? '${orphanedJobs.length} pending task blocking resume'
+            : '${orphanedJobs.length} tarefa(s) pendente(s) antes de retomar',
         detail: en
-            ? 'Reconcile stalled batch runs before unlocking system controls.'
-            : 'Reconcilie execuções travadas antes de liberar a retomada do sistema.',
+            ? 'Clear stalled tasks so Vyron can resume normally.'
+            : 'Resolva as pendências para liberar a retomada do Vyron.',
         targetModule: NavModule.automations,
-        ctaLabel: en ? 'Reconcile runs' : 'Reconciliar',
+        ctaLabel: en ? 'Resolve now' : 'Resolver',
         tone: VyronIntelligenceTone.amber,
       ),
     );
@@ -242,13 +242,13 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       VyronPriorityAttentionItem(
         id: 'att-agent-err',
         title: en
-            ? '${agentErrors.length} agent with recorded error'
-            : '${agentErrors.length} agente(s) com erro registrado',
+            ? '${agentErrors.length} automation needs attention'
+            : '${agentErrors.length} automação(ões) com aviso',
         detail: en
-            ? 'Inspect diagnostics and policy limits in Automations.'
-            : 'Verifique diagnóstico e limites em Automações & Agentes.',
+            ? 'Open Automations to see what stopped and fix it.'
+            : 'Abra Automações para ver o que aconteceu e ajustar.',
         targetModule: NavModule.automations,
-        ctaLabel: en ? 'Inspect agent' : 'Inspecionar',
+        ctaLabel: en ? 'Check' : 'Ver aviso',
         tone: VyronIntelligenceTone.crimson,
       ),
     );
@@ -259,13 +259,13 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       VyronPriorityAttentionItem(
         id: 'att-agent-approvals',
         title: en
-            ? '$agentApprovalsCount agent action(s) awaiting owner'
-            : '$agentApprovalsCount ação(ões) de agente aguardando aprovação',
+            ? '$agentApprovalsCount automated action(s) waiting for you'
+            : '$agentApprovalsCount ação(ões) esperando sua aprovação',
         detail: en
-            ? 'Human approval is required by active autonomy policies.'
-            : 'Aprovação humana obrigatória antes da aplicação.',
+            ? 'Confirm whether these actions can move forward.'
+            : 'Confirme se essas ações podem seguir em frente.',
         targetModule: NavModule.automations,
-        ctaLabel: en ? 'Approve queue' : 'Aprovar fila',
+        ctaLabel: en ? 'Approve' : 'Aprovar',
         tone: VyronIntelligenceTone.amber,
       ),
     );
@@ -276,13 +276,13 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       VyronPriorityAttentionItem(
         id: 'att-content-hash',
         title: en
-            ? '${pendingHashContents.length} content item(s) awaiting hash review'
-            : '${pendingHashContents.length} peça(s) aguardando revisão de manifesto',
+            ? '${pendingHashContents.length} content piece(s) ready for review'
+            : '${pendingHashContents.length} conteúdo(s) esperando sua revisão',
         detail: en
-            ? 'Validate source dossiers, disclosures, and individual SHA-256 authorization.'
-            : 'Valide dossiê de fontes, divulgações e autorização individual SHA-256.',
+            ? 'Check links and sources before approving to publish.'
+            : 'Confira fontes e links antes de liberar para envio.',
         targetModule: NavModule.content,
-        ctaLabel: en ? 'Open Studio' : 'Abrir Studio',
+        ctaLabel: en ? 'Review' : 'Revisar',
         tone: VyronIntelligenceTone.amber,
       ),
     );
@@ -293,11 +293,11 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       VyronPriorityAttentionItem(
         id: 'att-candidates',
         title: en
-            ? '${candidateProducts.length} candidate product(s) pending decision'
-            : '${candidateProducts.length} produto(s) candidato(s) em análise',
+            ? '${candidateProducts.length} new product(s) to evaluate'
+            : '${candidateProducts.length} produto(s) novo(s) para avaliar',
         detail: en
-            ? 'Evaluate native-currency metrics and record decision justification.'
-            : 'Avalie o índice por moeda nativa e registre a justificativa.',
+            ? 'Decide whether to approve or discard from your catalog.'
+            : 'Veja os números e decida se vale aprovar ou descartar.',
         targetModule: NavModule.products,
         ctaLabel: en ? 'Evaluate' : 'Avaliar',
         tone: VyronIntelligenceTone.cobalt,
@@ -348,87 +348,87 @@ OverviewIntelligenceReport computeOverviewIntelligence(
     spotlightKind = VyronIntelligenceKind.insufficientData;
     tone = VyronIntelligenceTone.neutral;
     headline = en
-        ? 'Insufficient operational data in this scope'
-        : 'Dados insuficientes neste escopo';
+        ? 'Not enough data in this filter yet'
+        : 'Ainda faltam dados nesse filtro';
     explanation = en
-        ? 'No financial movements, content items, or active products matched the current brand and period filters.'
-        : 'Nenhum movimento financeiro, conteúdo ou produto corresponde aos filtros atuais de marca e período.';
+        ? 'No sales, content, or products matched the current brand and period.'
+        : 'Nenhuma venda, conteúdo ou produto apareceu para a marca e período escolhidos.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'Window' : 'Janela',
+        label: en ? 'Period' : 'Período',
         value: period.wire,
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Status' : 'Estado',
+        label: en ? 'Status' : 'Situação',
         value: en ? 'No records' : 'Sem dados',
       ),
     ];
-    primaryActionLabel = en ? 'Explore products' : 'Explorar produtos';
+    primaryActionLabel = en ? 'View products' : 'Ver produtos';
     primaryActionModule = NavModule.products;
   } else if (isHalted) {
     spotlightKind = VyronIntelligenceKind.systemHalted;
     tone = VyronIntelligenceTone.crimson;
     headline = en
-        ? 'Operations protected under Stop All'
-        : 'Operação protegida sob Stop All';
+        ? 'Vyron is paused for safety'
+        : 'O Vyron está pausado por segurança';
     explanation = en
-        ? 'All automated executions remain halted. Reconcile pending runs and verify gates before resuming.'
-        : 'Todas as execuções automáticas estão interrompidas. Reconcilie pendências antes de retomar.';
+        ? 'Automations and external sends are stopped. Resolve pending tasks when ready to resume.'
+        : 'Automações e envios estão parados. Resolva as pendências quando quiser voltar ao normal.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'Pending runs' : 'Execuções travadas',
+        label: en ? 'Pending tasks' : 'Pendências',
         value: '${orphanedJobs.length}',
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Net cash' : 'Caixa líquido',
+        label: en ? 'In cash' : 'Em caixa',
         value: formatCurrencyForLang(fin.netRealizedCash, currency, language),
       ),
     ];
-    primaryActionLabel = en ? 'Manage controls' : 'Gerir controles';
+    primaryActionLabel = en ? 'Manage controls' : 'Abrir controle';
     primaryActionModule = NavModule.automations;
   } else if (orphanedJobs.isNotEmpty) {
     spotlightKind = VyronIntelligenceKind.orphanedJobs;
     tone = VyronIntelligenceTone.amber;
     headline = en
-        ? 'Reconciliation needed for ${orphanedJobs.length} pending run(s)'
-        : 'Reconciliação necessária para ${orphanedJobs.length} execução(ões) pendente(s)';
+        ? '${orphanedJobs.length} pending task(s) waiting to be cleared'
+        : '${orphanedJobs.length} tarefa(s) parada(s) esperando resolução';
     explanation = en
-        ? 'Stalled task runs prevent safe control resume. Reconciling clears the queue and updates the audit ledger.'
-        : 'Execuções sem resposta bloqueiam a retomada segura. A reconciliação limpa a fila e registra auditoria.';
+        ? 'Clearing stalled tasks keeps your queue clean and unlocks resuming safely.'
+        : 'Limpar essas pendências destrava sua fila para tudo rodar sem bloqueios.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'Blocking IDs' : 'IDs bloqueadores',
+        label: en ? 'Pending IDs' : 'Tarefas',
         value: '#${orphanedJobs.map((e) => e.id).join(', #')}',
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Running agents' : 'Agentes ativos',
+        label: en ? 'Running' : 'Rodando',
         value: '$runningAgentsCount',
       ),
     ];
-    primaryActionLabel = en ? 'Open batch runner' : 'Abrir executor';
+    primaryActionLabel = en ? 'Resolve pending tasks' : 'Resolver pendências';
     primaryActionModule = NavModule.automations;
   } else if (pendingHashContents.isNotEmpty) {
     spotlightKind = VyronIntelligenceKind.pendingHashReviews;
     tone = VyronIntelligenceTone.amber;
     headline = en
-        ? '${pendingHashContents.length} editorial item(s) waiting for authorization'
-        : '${pendingHashContents.length} pauta(s) aguardando autorização por hash';
+        ? '${pendingHashContents.length} content piece(s) waiting for your approval'
+        : '${pendingHashContents.length} conteúdo(s) esperando sua aprovação';
     explanation = en
-        ? 'Pre-send safety gates block delivery until manifest hashes, disclosures, and sources are individually verified.'
-        : 'As travas pré-envio bloqueiam o envio até a validação individual de manifesto SHA-256, fontes e divulgações.';
+        ? 'Nothing is sent externally until you review the text, links, and sources.'
+        : 'Nada vai para o ar sem você revisar texto, links e fontes primeiro.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'In review' : 'Em revisão',
+        label: en ? 'Waiting review' : 'Para revisar',
         value: '${pendingHashContents.length}',
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Publishing' : 'Publicação auto.',
+        label: en ? 'Auto-publish' : 'Envio automático',
         value: domain.systemControl.publishingEnabled
-            ? (en ? 'Enabled' : 'Ativa')
-            : (en ? 'Safe off' : 'Desligada'),
+            ? (en ? 'On' : 'Ligado')
+            : (en ? 'Off' : 'Desligado'),
       ),
     ];
-    primaryActionLabel = en ? 'Review in Studio' : 'Revisar no Studio';
+    primaryActionLabel = en ? 'Review content' : 'Revisar conteúdos';
     primaryActionModule = NavModule.content;
   } else if (candidateProducts.isNotEmpty &&
       fin.receivedCashIn <= 0 &&
@@ -436,18 +436,18 @@ OverviewIntelligenceReport computeOverviewIntelligence(
     spotlightKind = VyronIntelligenceKind.candidateProducts;
     tone = VyronIntelligenceTone.cobalt;
     headline = en
-        ? '${candidateProducts.length} candidate offer(s) ready for qualification'
-        : '${candidateProducts.length} oferta(s) candidata(s) pronta(s) para análise';
+        ? '${candidateProducts.length} product(s) ready for your decision'
+        : '${candidateProducts.length} produto(s) pronto(s) para você decidir';
     explanation = en
-        ? 'Evaluate native-currency scores without cross-FX distortion before generating new Content Studio briefs.'
-        : 'Analise os índices em moeda nativa sem distorção cambial antes de originar novas pautas.';
+        ? 'Check commissions and margins before turning them into new content.'
+        : 'Veja comissão e potencial antes de criar novos conteúdos.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'Candidates' : 'Candidatos',
+        label: en ? 'To evaluate' : 'Para avaliar',
         value: '${candidateProducts.length}',
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Catalog total' : 'Catálogo',
+        label: en ? 'Total products' : 'No catálogo',
         value: '${scopedProducts.length}',
       ),
     ];
@@ -458,14 +458,14 @@ OverviewIntelligenceReport computeOverviewIntelligence(
     spotlightKind = VyronIntelligenceKind.pendingCommercialRatio;
     tone = VyronIntelligenceTone.amber;
     headline = en
-        ? 'Pending commissions exceed cash received in cycle'
-        : 'Comissões pendentes superam o caixa realizado no ciclo';
+        ? 'Most earnings are still waiting to be settled'
+        : 'Boa parte dos ganhos ainda está aguardando confirmação';
     explanation = en
-        ? 'Reinvestment budget strictly follows net realized cash; pending payouts stay isolated until settled.'
-        : 'O orçamento de reinvestimento segue apenas o caixa líquido; comissões pendentes seguem isoladas.';
+        ? 'Your spending budget only uses money already in cash; pending amounts stay separated.'
+        : 'Seu limite de reinvestimento usa só o dinheiro que já caiu em caixa.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'Pending' : 'Pendente',
+        label: en ? 'Awaiting' : 'Aguardando',
         value: formatCurrencyForLang(
           fin.pendingCommissions,
           currency,
@@ -473,32 +473,32 @@ OverviewIntelligenceReport computeOverviewIntelligence(
         ),
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Net cash' : 'Caixa líquido',
+        label: en ? 'In cash' : 'Em caixa',
         value: formatCurrencyForLang(fin.netRealizedCash, currency, language),
       ),
     ];
-    primaryActionLabel = en ? 'Inspect ledger' : 'Inspecionar finanças';
+    primaryActionLabel = en ? 'Open Finance' : 'Ver finanças';
     primaryActionModule = NavModule.finance;
   } else if (fin.receivedCashIn > 0) {
     spotlightKind = VyronIntelligenceKind.realizedMomentum;
     tone = VyronIntelligenceTone.emerald;
-    final topName = topBrand?.brand.name ?? (en ? 'Portfolio' : 'Portfólio');
+    final topName = topBrand?.brand.name ?? (en ? 'Your business' : 'Seu negócio');
     final conversionPct = fin.confirmedCommercialResult > 0
         ? (fin.receivedCashIn / fin.confirmedCommercialResult) * 100
         : 0.0;
     headline = en
-        ? '$topName leads realized cash in ${period.wire}'
-        : '$topName lidera o caixa realizado em ${period.wire}';
+        ? '$topName is leading cash received in ${period.wire}'
+        : '$topName lidera o dinheiro em caixa nos últimos ${period.wire}';
     explanation = en
-        ? '${formatPercentForLang(conversionPct, language, 0)} of confirmed commercial results are settled into available cash.'
-        : '${formatPercentForLang(conversionPct, language, 0)} do resultado comercial confirmado já foi liquidado em caixa.';
+        ? '${formatPercentForLang(conversionPct, language, 0)} of confirmed sales are already settled in cash.'
+        : '${formatPercentForLang(conversionPct, language, 0)} das vendas confirmadas já caíram no seu caixa.';
     evidence = [
       VyronSpotlightEvidence(
-        label: en ? 'Net cash' : 'Caixa líquido',
+        label: en ? 'In cash' : 'Em caixa',
         value: formatCurrencyForLang(fin.netRealizedCash, currency, language),
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Reinvest budget' : 'Orçamento disp.',
+        label: en ? 'Reinvest budget' : 'Disponível',
         value: formatCurrencyForLang(
           fin.availableReinvestmentBudget,
           currency,
@@ -506,28 +506,28 @@ OverviewIntelligenceReport computeOverviewIntelligence(
         ),
       ),
     ];
-    primaryActionLabel = en ? 'Open Finance' : 'Abrir Finanças';
+    primaryActionLabel = en ? 'Open Finance' : 'Abrir finanças';
     primaryActionModule = NavModule.finance;
   } else {
     spotlightKind = VyronIntelligenceKind.healthyOperations;
     tone = VyronIntelligenceTone.emerald;
     headline = en
-        ? 'Operational controls healthy across ${scopedBrands.length} brand(s)'
-        : 'Operação íntegra em ${scopedBrands.length} marca(s) no escopo';
+        ? 'Everything is running smoothly across ${scopedBrands.length} brand(s)'
+        : 'Tudo em ordem nas ${scopedBrands.length} marca(s)';
     explanation = en
-        ? 'No stalled batch runs or policy blockers detected in the selected window.'
-        : 'Nenhuma execução travada ou bloqueio operacional detectado na janela selecionada.';
+        ? 'No blockers or pending approvals are holding back your operation.'
+        : 'Nenhum bloqueio ou pendência urgente está travando seu negócio.';
     evidence = [
       VyronSpotlightEvidence(
         label: en ? 'Channels' : 'Canais',
         value: '${scopedChannels.length}',
       ),
       VyronSpotlightEvidence(
-        label: en ? 'Contents' : 'Conteúdos',
+        label: en ? 'Content' : 'Conteúdos',
         value: '${scopedContents.length}',
       ),
     ];
-    primaryActionLabel = en ? 'Inspect analytics' : 'Ver analytics';
+    primaryActionLabel = en ? 'View results' : 'Ver resultados';
     primaryActionModule = NavModule.analytics;
   }
 

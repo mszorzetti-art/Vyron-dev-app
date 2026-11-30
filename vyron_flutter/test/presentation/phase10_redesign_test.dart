@@ -105,7 +105,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byKey(const Key('vyron-module-skeleton')), findsNothing);
-          expect(find.text('Overview'), findsWidgets);
+          expect(find.text('Início'), findsWidgets);
         },
       );
 

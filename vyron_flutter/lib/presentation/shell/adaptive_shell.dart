@@ -45,7 +45,7 @@ const List<_NavGroupSpec> _navGroups = [
       _NavItemSpec(
         module: NavModule.brands,
         labelKey: 'nav.brands',
-        icon: Icons.layers_outlined,
+        icon: Icons.storefront_outlined,
       ),
       _NavItemSpec(
         module: NavModule.products,
@@ -60,7 +60,7 @@ const List<_NavGroupSpec> _navGroups = [
       _NavItemSpec(
         module: NavModule.channels,
         labelKey: 'nav.channels',
-        icon: Icons.sensors_outlined,
+        icon: Icons.campaign_outlined,
       ),
     ],
   ),
@@ -70,7 +70,7 @@ const List<_NavGroupSpec> _navGroups = [
       _NavItemSpec(
         module: NavModule.analytics,
         labelKey: 'nav.analytics',
-        icon: Icons.bar_chart_outlined,
+        icon: Icons.bar_chart_rounded,
       ),
       _NavItemSpec(
         module: NavModule.finance,
@@ -85,12 +85,12 @@ const List<_NavGroupSpec> _navGroups = [
       _NavItemSpec(
         module: NavModule.automations,
         labelKey: 'nav.automations',
-        icon: Icons.smart_toy_outlined,
+        icon: Icons.auto_mode_outlined,
       ),
       _NavItemSpec(
         module: NavModule.activity,
         labelKey: 'nav.activity',
-        icon: Icons.timeline_outlined,
+        icon: Icons.history_rounded,
       ),
       _NavItemSpec(
         module: NavModule.notifications,
@@ -520,10 +520,9 @@ class _VyronSidebarContent extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: VyronTypography.sans,
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0.7,
-                          color: palette.textMuted.withValues(alpha: 0.85),
+                          color: palette.textMuted,
                         ),
                       ),
                     ),
@@ -532,8 +531,8 @@ class _VyronSidebarContent extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 6,
-                          height: 6,
+                          width: 7,
+                          height: 7,
                           decoration: BoxDecoration(
                             color: statusDotColor,
                             shape: BoxShape.circle,
@@ -550,9 +549,8 @@ class _VyronSidebarContent extends StatelessWidget {
                           key: const Key('vyron-system-status-label'),
                           style: TextStyle(
                             fontFamily: VyronTypography.sans,
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
                             color: statusColor,
                           ),
                         ),
@@ -562,7 +560,7 @@ class _VyronSidebarContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 36,
+                  height: 38,
                   child: isHalted
                       ? ElevatedButton.icon(
                           key: const Key('vyron-resume-system-btn'),
@@ -577,15 +575,15 @@ class _VyronSidebarContent extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                           ),
                           icon: const Icon(
-                            Icons.gpp_maybe_outlined,
-                            size: 15,
-                            color: VyronColors.crimsonDarkText,
+                            Icons.play_arrow_rounded,
+                            size: 16,
+                            color: VyronColors.emerald,
                           ),
                           label: Text(
                             translate(language, 'controls.resumeSystem'),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -606,14 +604,13 @@ class _VyronSidebarContent extends StatelessWidget {
                             ),
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                           ),
-                          icon: const Icon(Icons.gpp_maybe_outlined, size: 15),
+                          icon: const Icon(Icons.pause_circle_outline, size: 16),
                           label: Text(
                             translate(language, 'controls.stopAll'),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              letterSpacing: 0.6,
                             ),
                           ),
                         ),
@@ -889,7 +886,7 @@ class _VyronTopHeader extends StatelessWidget {
 
   String _mobileScopeLabel() {
     if (globalBrandFilter == 'all') {
-      return '${language == UiLanguage.enUS ? 'All' : 'Marcas'} · ${globalPeriodFilter.wire}';
+      return '${translate(language, 'nav.scopeAllShort')} · ${globalPeriodFilter.wire}';
     }
     for (final b in brands) {
       if (b.id == globalBrandFilter) {
@@ -1543,7 +1540,7 @@ class _BrandDropdownBox extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        language == UiLanguage.enUS ? 'All' : 'Marcas',
+                        translate(language, 'nav.scopeAllShort'),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

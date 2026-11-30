@@ -75,7 +75,7 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-mobile-scope-btn')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text('Escopo da operação'), findsOneWidget);
+        expect(find.text('O que você quer ver'), findsOneWidget);
 
         // Simulate soft keyboard opening while sheet is open
         tester.view.viewInsets = const FakeViewPadding(bottom: 280);

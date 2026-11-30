@@ -553,6 +553,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
       ),
     );
 
+    final isHalted = domain.systemControl.state == SystemControlStatus.halted;
     final quickControlButton =
         domain.systemControl.state == SystemControlStatus.active
         ? OutlinedButton.icon(
@@ -564,7 +565,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               );
             },
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 48),
               foregroundColor: isDark
                   ? VyronColors.crimsonDarkText
                   : VyronColors.crimsonLightText,
@@ -572,7 +573,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                 color: VyronColors.crimson.withValues(alpha: 0.4),
               ),
             ),
-            icon: const Icon(Icons.pause_circle_outline, size: 16),
+            icon: const Icon(Icons.pause_circle_outline, size: 18),
             label: Text(t('overview.automations.quickHalt')),
           )
         : ElevatedButton.icon(
@@ -589,7 +590,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              minimumSize: const Size(0, 40),
+              minimumSize: const Size(0, 48),
               backgroundColor: VyronColors.emerald,
               foregroundColor: Colors.white,
             ),
@@ -597,27 +598,95 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
             label: Text(t('overview.automations.reconcileResume')),
           );
 
+    final workingPanel = _HomeWorkingPanel(
+      key: const Key('overview-working-panel'),
+      title: t('overview.working.title'),
+      isHalted: isHalted,
+      runningAgents: runningAgents,
+      pendingApprovalAgents: pendingApprovalAgents,
+      errorAgents: errorAgents,
+      contentInProductionCount: contentInProduction.length,
+      productsInAnalysisCount: productsInAnalysis.length,
+      automationsText: (isHalted || runningAgents == 0)
+          ? t('overview.working.automationsPaused')
+          : t('overview.working.automationsRow', {'running': '$runningAgents'}),
+      contentRowText: t('overview.working.contentRow', {
+        'count': '${contentInProduction.length}',
+      }),
+      productsRowText: t('overview.working.productsRow', {
+        'count': '${productsInAnalysis.length}',
+      }),
+      idleRowText: t('overview.working.idleRow'),
+      recentTitle: t('overview.activity.conciseTitle'),
+      fullHistoryLabel: t('overview.activity.fullHistory'),
+      emptyActivityText: t('overview.activity.empty'),
+      activities: filteredActivities,
+      language: lang,
+      humanizeDetail: _humanizeActivitySummary,
+      onOpenAutomations: () => navigateToVyronModule(ref, NavModule.automations),
+      onOpenContent: () => navigateToVyronModule(ref, NavModule.content),
+      onOpenProducts: () => navigateToVyronModule(ref, NavModule.products),
+      onOpenActivity: () => navigateToVyronModule(ref, NavModule.activity),
+    );
+
+    final quickActionsPanel = _HomeQuickActions(
+      key: const Key('overview-actions-panel'),
+      title: t('overview.actions.title'),
+      productsLabel: t('overview.actions.products'),
+      productsBadge: productsInAnalysis.isNotEmpty
+          ? '${productsInAnalysis.length}'
+          : null,
+      contentLabel: t('overview.actions.content'),
+      contentBadge: contentInProduction.isNotEmpty
+          ? '${contentInProduction.length}'
+          : null,
+      financeLabel: t('overview.actions.finance'),
+      quickControlButton: quickControlButton,
+      onOpenProducts: () => navigateToVyronModule(ref, NavModule.products),
+      onOpenContent: () => navigateToVyronModule(ref, NavModule.content),
+      onOpenFinance: () => navigateToVyronModule(ref, NavModule.finance),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // A. Compact Contextual Header
-        Column(
+        // A. Contextual Greeting & Scope
+        Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _greetingText(lang, domain.settings.ownerName),
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(fontSize: isWide ? 26 : 22, letterSpacing: -0.4),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _greetingText(lang, domain.settings.ownerName),
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontSize: isWide ? 26 : 22,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    t('overview.homeSubtitle', {
+                      'scope': scopeLabel,
+                      'period': globalPeriodFilter.wire,
+                      'currency': currency.wire,
+                    }),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              t('overview.homeSubtitle', {
-                'scope': scopeLabel,
-                'period': globalPeriodFilter.wire,
-                'currency': currency.wire,
-              }),
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: palette.textMuted),
+            const SizedBox(width: 12),
+            VyronToneBadge(
+              label: t(
+                isHalted ? 'controls.statusHalted' : 'controls.statusActive',
+              ),
+              tone: isHalted
+                  ? VyronMetricTone.crimson
+                  : VyronMetricTone.emerald,
             ),
           ],
         ),
@@ -626,6 +695,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         // B. Business & Financial Summary (Strict Real Cash vs Commercial Isolation)
         _OverviewExecutiveSummary(
           title: t('overview.summary.title'),
+          openFinanceLabel: t('overview.summary.openFinance'),
           netCashLabel: t('overview.kpi.netCash'),
           netCashValue: formatCurrencyForLang(
             finance.netRealizedCash,
@@ -681,7 +751,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         ),
         const SizedBox(height: 16),
 
-        // C. Vyron Intelligence (Main Protagonist)
+        // C. Smart Summary (What matters right now)
         _OverviewIntelligenceHero(
           sectionTitle: t('overview.intel.title'),
           confidenceLabel: confidenceText,
@@ -693,7 +763,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
           onAction: () => navigateToVyronModule(ref, intel.primaryActionModule),
         ),
 
-        // D. Attention & Decisions (Strictly Adaptive — Omitted when Healthy)
+        // D. What Needs Your Attention (Adaptive — Omitted when Calm)
         if (showAttentionSection) ...[
           const SizedBox(height: 18),
           VyronSectionTitle(
@@ -821,124 +891,24 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
         ],
         const SizedBox(height: 18),
 
-        // E. Concise Recent Activity (Human-Readable, No Technical Jargon)
-        VyronSectionTitle(
-          title: t('overview.activity.conciseTitle'),
-          trailing: TextButton(
-            onPressed: () => navigateToVyronModule(ref, NavModule.activity),
-            child: Text(t('overview.activity.fullHistory')),
-          ),
-        ),
-        const SizedBox(height: 8),
-        VyronSurfacePanel(
-          padding: VyronPanelPadding.sm,
-          child: filteredActivities.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    t('overview.activity.empty'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: palette.textMuted),
-                  ),
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < filteredActivities.length; i++)
-                      Builder(
-                        builder: (context) {
-                          final act = filteredActivities[i];
-                          final sevColor = switch (act.severity) {
-                            ActivitySeverity.error =>
-                              isDark
-                                  ? VyronColors.crimsonDarkText
-                                  : VyronColors.crimsonLightText,
-                            ActivitySeverity.warning =>
-                              isDark
-                                  ? VyronColors.amberDarkText
-                                  : VyronColors.amberLightText,
-                            ActivitySeverity.success =>
-                              isDark
-                                  ? VyronColors.emeraldDarkText
-                                  : VyronColors.emeraldLightText,
-                            ActivitySeverity.info => palette.cobaltText,
-                          };
-                          return VyronSectionDividerRow(
-                            showTopBorder: i > 0,
-                            onTap: () =>
-                                navigateToVyronModule(ref, NavModule.activity),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 5),
-                                  child: Container(
-                                    width: 7,
-                                    height: 7,
-                                    decoration: BoxDecoration(
-                                      color: sevColor,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        act.action,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .labelLarge
-                                            ?.copyWith(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        _humanizeActivitySummary(act.detail),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: palette.textMuted,
-                                              height: 1.35,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Text(
-                                  formatDateForLang(
-                                    act.timestamp.split('T').first,
-                                    lang,
-                                  ),
-                                  style: TextStyle(
-                                    fontFamily: VyronTypography.mono,
-                                    fontSize: 11,
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                  ],
-                ),
-        ),
+        // E. What Vyron Is Doing & Main Actions
+        if (isWide)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 7, child: workingPanel),
+              const SizedBox(width: 16),
+              Expanded(flex: 5, child: quickActionsPanel),
+            ],
+          )
+        else ...[
+          workingPanel,
+          const SizedBox(height: 16),
+          quickActionsPanel,
+        ],
         const SizedBox(height: 18),
 
-        // F. Desktop Executive Charts & Queues vs Mobile Progressive Disclosure
+        // F. Charts & Brand Numbers (Direct on Desktop, Disclosure on Mobile)
         if (isWide) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -947,37 +917,6 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
               const SizedBox(width: 16),
               Expanded(flex: 5, child: brandPerformancePanel),
             ],
-          ),
-          const SizedBox(height: 16),
-          _OverviewOperationalQueuesRow(
-            language: lang,
-            productsInAnalysis: productsInAnalysis,
-            contentInProduction: contentInProduction,
-            brands: domain.brands,
-            runningAgents: runningAgents,
-            pendingApprovalAgents: pendingApprovalAgents,
-            errorAgents: errorAgents,
-            systemControl: domain.systemControl,
-            quickControlButton: quickControlButton,
-            onNavigateModule: (module) => navigateToVyronModule(ref, module),
-            onOpenProduct: (id) => navigateToVyronModule(
-              ref,
-              NavModule.products,
-              productId: id,
-              setProductId: true,
-            ),
-            onOpenContent: (id) => navigateToVyronModule(
-              ref,
-              NavModule.content,
-              contentId: id,
-              setContentId: true,
-              contentSubView: ContentSubView.studio,
-            ),
-            onOpenCalendar: () => navigateToVyronModule(
-              ref,
-              NavModule.content,
-              contentSubView: ContentSubView.calendar,
-            ),
           ),
           const SizedBox(height: 16),
         ] else ...[
@@ -992,15 +931,13 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
                 financeChartPanel,
                 const SizedBox(height: 14),
                 brandPerformancePanel,
-                const SizedBox(height: 14),
-                SizedBox(width: double.infinity, child: quickControlButton),
               ],
             ),
           ),
           const SizedBox(height: 12),
         ],
 
-        // Operational Readiness & Safeguards (Collapsed by default)
+        // G. Safeguards & System Readiness (Collapsed by default)
         VyronDisclosureSection(
           title: t('overview.safeguards.title'),
           subtitle: t('overview.safeguards.subtitle'),
@@ -1152,6 +1089,7 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
 class _OverviewExecutiveSummary extends StatelessWidget {
   const _OverviewExecutiveSummary({
     required this.title,
+    required this.openFinanceLabel,
     required this.netCashLabel,
     required this.netCashValue,
     required this.isPositiveCash,
@@ -1173,6 +1111,7 @@ class _OverviewExecutiveSummary extends StatelessWidget {
   });
 
   final String title;
+  final String openFinanceLabel;
   final String netCashLabel;
   final String netCashValue;
   final bool isPositiveCash;
@@ -1239,10 +1178,26 @@ class _OverviewExecutiveSummary extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          size: 13,
-                          color: palette.textMuted,
+                        const SizedBox(width: 8),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              openFinanceLabel,
+                              style: TextStyle(
+                                fontFamily: VyronTypography.sans,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: palette.cobaltText,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              Icons.arrow_forward_ios_rounded,
+                              size: 12,
+                              color: palette.cobaltText,
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -1622,326 +1577,406 @@ class _OverviewIntelligenceHero extends StatelessWidget {
   }
 }
 
-class _OverviewOperationalQueuesRow extends StatelessWidget {
-  const _OverviewOperationalQueuesRow({
-    required this.language,
-    required this.productsInAnalysis,
-    required this.contentInProduction,
-    required this.brands,
+class _HomeWorkingPanel extends StatelessWidget {
+  const _HomeWorkingPanel({
+    super.key,
+    required this.title,
+    required this.isHalted,
     required this.runningAgents,
     required this.pendingApprovalAgents,
     required this.errorAgents,
-    required this.systemControl,
-    required this.quickControlButton,
-    required this.onNavigateModule,
-    required this.onOpenProduct,
+    required this.contentInProductionCount,
+    required this.productsInAnalysisCount,
+    required this.automationsText,
+    required this.contentRowText,
+    required this.productsRowText,
+    required this.idleRowText,
+    required this.recentTitle,
+    required this.fullHistoryLabel,
+    required this.emptyActivityText,
+    required this.activities,
+    required this.language,
+    required this.humanizeDetail,
+    required this.onOpenAutomations,
     required this.onOpenContent,
-    required this.onOpenCalendar,
+    required this.onOpenProducts,
+    required this.onOpenActivity,
   });
 
-  final UiLanguage language;
-  final List<Product> productsInAnalysis;
-  final List<ContentItem> contentInProduction;
-  final List<Brand> brands;
+  final String title;
+  final bool isHalted;
   final int runningAgents;
   final int pendingApprovalAgents;
   final int errorAgents;
-  final SystemControlState systemControl;
-  final Widget quickControlButton;
-  final ValueChanged<NavModule> onNavigateModule;
-  final ValueChanged<String> onOpenProduct;
-  final ValueChanged<String> onOpenContent;
-  final VoidCallback onOpenCalendar;
+  final int contentInProductionCount;
+  final int productsInAnalysisCount;
+  final String automationsText;
+  final String contentRowText;
+  final String productsRowText;
+  final String idleRowText;
+  final String recentTitle;
+  final String fullHistoryLabel;
+  final String emptyActivityText;
+  final List<ActivityEvent> activities;
+  final UiLanguage language;
+  final String Function(String raw) humanizeDetail;
+  final VoidCallback onOpenAutomations;
+  final VoidCallback onOpenContent;
+  final VoidCallback onOpenProducts;
+  final VoidCallback onOpenActivity;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.vyronColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    String t(String key, [Map<String, Object?>? params]) =>
-        translate(language, key, params);
+    final allCalm =
+        !isHalted &&
+        runningAgents == 0 &&
+        contentInProductionCount == 0 &&
+        productsInAnalysisCount == 0;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final cols = w >= 980 ? 3 : 1;
-        final panelW = (w - (cols - 1) * 14) / cols;
-
-        final productsPanel = VyronSurfacePanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return VyronSurfacePanel(
+      padding: VyronPanelPadding.md,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VyronSectionTitle(title: title),
+          const SizedBox(height: 10),
+          if (allCalm)
+            _WorkingStatusRow(
+              icon: Icons.check_circle_outline_rounded,
+              iconColor: isDark
+                  ? VyronColors.emeraldDarkText
+                  : VyronColors.emeraldLightText,
+              label: idleRowText,
+              onTap: onOpenAutomations,
+            )
+          else ...[
+            _WorkingStatusRow(
+              icon: isHalted || runningAgents == 0
+                  ? Icons.pause_circle_outline_rounded
+                  : Icons.auto_mode_rounded,
+              iconColor: isHalted || errorAgents > 0
+                  ? (isDark
+                        ? VyronColors.crimsonDarkText
+                        : VyronColors.crimsonLightText)
+                  : pendingApprovalAgents > 0
+                  ? (isDark
+                        ? VyronColors.amberDarkText
+                        : VyronColors.amberLightText)
+                  : (isDark
+                        ? VyronColors.emeraldDarkText
+                        : VyronColors.emeraldLightText),
+              label: automationsText,
+              onTap: onOpenAutomations,
+            ),
+            if (contentInProductionCount > 0) ...[
+              Divider(height: 1, color: palette.panelBorder),
+              _WorkingStatusRow(
+                icon: Icons.edit_note_rounded,
+                iconColor: palette.cobaltText,
+                label: contentRowText,
+                onTap: onOpenContent,
+              ),
+            ],
+            if (productsInAnalysisCount > 0) ...[
+              Divider(height: 1, color: palette.panelBorder),
+              _WorkingStatusRow(
+                icon: Icons.inventory_2_outlined,
+                iconColor: palette.cobaltText,
+                label: productsRowText,
+                onTap: onOpenProducts,
+              ),
+            ],
+          ],
+          const SizedBox(height: 12),
+          Divider(height: 1, color: palette.panelBorder),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              VyronSectionTitle(
-                title: t('overview.products.title'),
-                trailing: TextButton(
-                  onPressed: () => onNavigateModule(NavModule.products),
-                  child: Text(t('overview.products.viewAll')),
+              Expanded(
+                child: Text(
+                  recentTitle,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontSize: 13,
+                    color: palette.textMuted,
+                  ),
                 ),
               ),
-              const SizedBox(height: 6),
-              if (productsInAnalysis.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    t('overview.products.empty'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: palette.textMuted),
-                  ),
-                )
-              else
-                for (var i = 0; i < productsInAnalysis.take(3).length; i++) ...[
-                  Builder(
-                    builder: (context) {
-                      final prod = productsInAnalysis[i];
-                      return VyronSectionDividerRow(
-                        showTopBorder: i > 0,
-                        onTap: () => onOpenProduct(prod.id),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    prod.name,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(fontSize: 13),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${prod.platform} · ${prod.category} · ${prod.currency.wire}',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodySmall
-                                        ?.copyWith(
-                                          fontSize: 11,
-                                          color: palette.textMuted,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  prod.opportunityScore != null
-                                      ? '${prod.opportunityScore}/100'
-                                      : t('common.na'),
-                                  style: TextStyle(
-                                    fontFamily: VyronTypography.mono,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: palette.cobaltText,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  labelProductGradeBadge(
-                                    prod.qualityGrade,
-                                    language,
-                                  ),
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        fontSize: 10.5,
-                                        color: palette.textMuted,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              TextButton(
+                onPressed: onOpenActivity,
+                child: Text(fullHistoryLabel),
+              ),
             ],
           ),
-        );
-
-        final contentPanel = VyronSurfacePanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              VyronSectionTitle(
-                title: t('overview.content.title'),
-                trailing: TextButton(
-                  onPressed: onOpenCalendar,
-                  child: Text(t('overview.content.calendar')),
+          if (activities.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                emptyActivityText,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: palette.textMuted,
                 ),
               ),
-              const SizedBox(height: 6),
-              if (contentInProduction.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    t('content.queueEmpty'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: palette.textMuted),
-                  ),
-                )
-              else
-                for (
-                  var i = 0;
-                  i < contentInProduction.take(3).length;
-                  i++
-                ) ...[
-                  Builder(
-                    builder: (context) {
-                      final item = contentInProduction[i];
-                      final loc = localizeContentDisplay(item, language);
-                      Brand? brand;
-                      for (final b in brands) {
-                        if (b.id == item.brandId) {
-                          brand = b;
-                          break;
-                        }
-                      }
-                      return VyronSectionDividerRow(
-                        showTopBorder: i > 0,
-                        onTap: () => onOpenContent(item.id),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${brand?.name ?? item.brandId} · ${labelContentFormat(item.format, language)}',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    fontSize: 11,
-                                    color: palette.textMuted,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              loc.title,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.labelLarge
-                                  ?.copyWith(fontSize: 13),
-                            ),
-                            const SizedBox(height: 5),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: VyronStatusLabel(
-                                    status: labelContentStatus(
-                                      item.status,
-                                      language,
-                                    ),
-                                    statusKey: item.status.wire,
-                                  ),
-                                ),
-                                Text(
-                                  formatDateForLang(
-                                    item.scheduledDate,
-                                    language,
-                                  ),
-                                  style: TextStyle(
-                                    fontFamily: VyronTypography.mono,
-                                    fontSize: 11,
-                                    color: palette.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ],
-            ],
-          ),
-        );
-
-        final automationsPanel = VyronSurfacePanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              VyronSectionTitle(
-                title: t('overview.automations.title'),
-                trailing: TextButton(
-                  onPressed: () => onNavigateModule(NavModule.automations),
-                  child: Text(t('overview.automations.cta')),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _InlineCounter(
-                      value: '$runningAgents',
-                      label: t('overview.automations.running'),
-                      valueColor: palette.textPrimary,
-                    ),
-                  ),
-                  Expanded(
-                    child: _InlineCounter(
-                      value: '$pendingApprovalAgents',
-                      label: t('overview.automations.approvals'),
-                      valueColor: isDark
-                          ? VyronColors.amberDarkText
-                          : VyronColors.amberLightText,
-                    ),
-                  ),
-                  Expanded(
-                    child: _InlineCounter(
-                      value: '$errorAgents',
-                      label: t('overview.automations.failures'),
-                      valueColor: isDark
+            )
+          else
+            for (var i = 0; i < activities.length; i++)
+              Builder(
+                builder: (context) {
+                  final act = activities[i];
+                  final sevColor = switch (act.severity) {
+                    ActivitySeverity.error =>
+                      isDark
                           ? VyronColors.crimsonDarkText
                           : VyronColors.crimsonLightText,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              VyronSectionDividerRow(
-                showTopBorder: true,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t('overview.automations.stateLabel', {
-                        'state': labelSystemControlState(
-                          systemControl.state,
-                          language,
+                    ActivitySeverity.warning =>
+                      isDark
+                          ? VyronColors.amberDarkText
+                          : VyronColors.amberLightText,
+                    ActivitySeverity.success =>
+                      isDark
+                          ? VyronColors.emeraldDarkText
+                          : VyronColors.emeraldLightText,
+                    ActivitySeverity.info => palette.cobaltText,
+                  };
+                  return VyronSectionDividerRow(
+                    showTopBorder: i > 0,
+                    onTap: onOpenActivity,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: sevColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
                         ),
-                      }),
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(fontSize: 12),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                act.action,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.labelLarge
+                                    ?.copyWith(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                humanizeDetail(act.detail),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: palette.textMuted,
+                                      height: 1.35,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          formatDateForLang(
+                            act.timestamp.split('T').first,
+                            language,
+                          ),
+                          style: TextStyle(
+                            fontFamily: VyronTypography.mono,
+                            fontSize: 11,
+                            color: palette.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      localizeSystemControlReason(
-                        systemControl.reason,
-                        language,
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(fontSize: 11, color: palette.textMuted),
-                    ),
-                  ],
+                  );
+                },
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkingStatusRow extends StatelessWidget {
+  const _WorkingStatusRow({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 46),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: iconColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: palette.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
-              const SizedBox(height: 6),
-              quickControlButton,
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: palette.textMuted,
+              ),
             ],
           ),
-        );
+        ),
+      ),
+    );
+  }
+}
 
-        return Wrap(
-          spacing: 14,
-          runSpacing: 14,
+class _HomeQuickActions extends StatelessWidget {
+  const _HomeQuickActions({
+    super.key,
+    required this.title,
+    required this.productsLabel,
+    required this.productsBadge,
+    required this.contentLabel,
+    required this.contentBadge,
+    required this.financeLabel,
+    required this.quickControlButton,
+    required this.onOpenProducts,
+    required this.onOpenContent,
+    required this.onOpenFinance,
+  });
+
+  final String title;
+  final String productsLabel;
+  final String? productsBadge;
+  final String contentLabel;
+  final String? contentBadge;
+  final String financeLabel;
+  final Widget quickControlButton;
+  final VoidCallback onOpenProducts;
+  final VoidCallback onOpenContent;
+  final VoidCallback onOpenFinance;
+
+  @override
+  Widget build(BuildContext context) {
+    return VyronSurfacePanel(
+      padding: VyronPanelPadding.md,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          VyronSectionTitle(title: title),
+          const SizedBox(height: 12),
+          _HomeActionButton(
+            icon: Icons.inventory_2_outlined,
+            label: productsLabel,
+            badge: productsBadge,
+            onTap: onOpenProducts,
+          ),
+          const SizedBox(height: 10),
+          _HomeActionButton(
+            icon: Icons.article_outlined,
+            label: contentLabel,
+            badge: contentBadge,
+            onTap: onOpenContent,
+          ),
+          const SizedBox(height: 10),
+          _HomeActionButton(
+            icon: Icons.account_balance_wallet_outlined,
+            label: financeLabel,
+            onTap: onOpenFinance,
+          ),
+          const SizedBox(height: 14),
+          quickControlButton,
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeActionButton extends StatelessWidget {
+  const _HomeActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: palette.surfaceAlt.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: palette.panelBorder),
+        ),
+        child: Row(
           children: [
-            SizedBox(width: panelW, child: productsPanel),
-            SizedBox(width: panelW, child: contentPanel),
-            SizedBox(width: panelW, child: automationsPanel),
+            Icon(icon, size: 18, color: palette.cobaltText),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (badge != null) ...[
+              VyronToneBadge(
+                label: badge!,
+                tone: VyronMetricTone.cobalt,
+                monospace: true,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: palette.textMuted,
+            ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -2108,43 +2143,3 @@ class _OverviewPointDrilldown extends StatelessWidget {
   }
 }
 
-class _InlineCounter extends StatelessWidget {
-  const _InlineCounter({
-    required this.value,
-    required this.label,
-    required this.valueColor,
-  });
-
-  final String value;
-  final String label;
-  final Color valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.vyronColors;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: VyronTypography.mono,
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 11, color: palette.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-}

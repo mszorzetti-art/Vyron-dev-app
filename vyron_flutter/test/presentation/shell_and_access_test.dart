@@ -64,7 +64,7 @@ void main() {
         expect(find.byKey(const Key('vyron-access-error')), findsOneWidget);
 
         await _submitPasswordAndSettle(tester, 'vyron2026');
-        expect(find.text('Overview'), findsWidgets);
+        expect(find.text('Início'), findsWidgets);
         expect(find.byKey(const Key('vyron-stop-all-btn')), findsOneWidget);
       },
     );
@@ -163,7 +163,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('vyron-halted-banner')), findsOneWidget);
-        expect(find.text('PARADO'), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('vyron-system-status-label')))
+              .data,
+          'Pausado',
+        );
 
         await tester.tap(
           find.byKey(const Key('vyron-halted-banner-resume-btn')),
@@ -171,7 +176,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Trava de segurança: execução pendente detectada'),
+          find.text('Há uma tarefa pendente travando a retomada'),
           findsOneWidget,
         );
         final confirmBtnBefore = tester.widget<ElevatedButton>(
@@ -179,7 +184,7 @@ void main() {
         );
         expect(confirmBtnBefore.onPressed, isNull);
 
-        await tester.tap(find.text('Reconciliar execuções agora'));
+        await tester.tap(find.text('Resolver pendências agora'));
         await tester.pumpAndSettle();
 
         await tester.enterText(
@@ -190,7 +195,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('vyron-halted-banner')), findsNothing);
-        expect(find.text('ATIVO'), findsOneWidget);
+        expect(
+          tester
+              .widget<Text>(find.byKey(const Key('vyron-system-status-label')))
+              .data,
+          'Ativo',
+        );
       },
     );
   });
