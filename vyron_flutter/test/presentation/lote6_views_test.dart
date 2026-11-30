@@ -54,6 +54,13 @@ void main() {
         expect(find.text('Vendas confirmadas'), findsOneWidget);
         expect(find.text('Aguardando confirmação'), findsOneWidget);
 
+        final exploreDisclosure = find.byKey(
+          const Key('overview-explore-disclosure'),
+        );
+        await tester.ensureVisible(exploreDisclosure);
+        await tester.tap(exploreDisclosure);
+        await tester.pumpAndSettle();
+
         final brandBar = find.byKey(const Key('vyron-bar-item-brand-apex'));
         await tester.ensureVisible(brandBar);
         await tester.tap(brandBar);

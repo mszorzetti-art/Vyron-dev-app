@@ -1057,7 +1057,7 @@ const Map<String, String> ptBR = {
   'overview.greetingAfternoon': 'Boa tarde, {name}',
   'overview.greetingEvening': 'Boa noite, {name}',
   'overview.homeSubtitle': '{scope} · Últimos {period} · Em {currency}',
-  'overview.summary.title': 'Como está o negócio',
+  'overview.summary.title': 'Resultado do negócio',
   'overview.summary.grossIn': 'Entrou',
   'overview.summary.paidOut': 'Saiu',
   'overview.summary.opsActive': 'Tudo ativo · {agents} automação(ões) rodando',
@@ -1066,7 +1066,7 @@ const Map<String, String> ptBR = {
   'overview.summary.opsHalted': 'Tudo pausado por segurança',
   'overview.summary.efficiencyTag': '{value}/h',
   'overview.summary.openFinance': 'Ver em Finanças',
-  'overview.intel.title': 'Resumo inteligente',
+  'overview.intel.title': 'Situação geral',
   'overview.intel.confidenceHigh': 'Leitura completa · {period}',
   'overview.intel.confidenceLimited': 'Leitura parcial · {period}',
   'overview.intel.confidenceLow': 'Poucos dados',
@@ -1161,4 +1161,16 @@ const Map<String, String> ptBR = {
       'Não foi possível abrir os ajustes automaticamente. No Android, abra Configurações > Aplicativos > {app} > Notificações.',
   'notifications.os.settingsPackageHint':
       'Se abrir a tela de configurações do Android, procure por "{app}" e ligue Notificações.',
+  'overview.miniNav.aria': 'Atalhos das seções do início',
+  'overview.miniNav.status': 'Situação',
+  'overview.miniNav.attention': 'Pendências',
+  'overview.miniNav.working': 'Andamento',
+  'overview.miniNav.results': 'Resultado',
+  'overview.miniNav.actions': 'Ações',
+  'overview.summary.costsOut': 'Custos e saídas',
+  'overview.summary.projectionIsolated':
+      'Estimativa futura separada: {amount} (não entra no caixa)',
+  'overview.actions.reviewContent': 'Revisar conteúdos',
+  'overview.actions.calmNote':
+      'Sem ações urgentes agora — acesse qualquer área quando quiser.',
 };

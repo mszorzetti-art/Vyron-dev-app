@@ -1055,7 +1055,7 @@ const Map<String, String> enUS = {
   'overview.greetingAfternoon': 'Good afternoon, {name}',
   'overview.greetingEvening': 'Good evening, {name}',
   'overview.homeSubtitle': '{scope} · Last {period} · In {currency}',
-  'overview.summary.title': 'How your business is doing',
+  'overview.summary.title': 'Business results',
   'overview.summary.grossIn': 'Cash in',
   'overview.summary.paidOut': 'Cash out',
   'overview.summary.opsActive': 'Everything active · {agents} automation(s) running',
@@ -1065,7 +1065,7 @@ const Map<String, String> enUS = {
   'overview.summary.opsHalted': 'Everything paused for safety',
   'overview.summary.efficiencyTag': '{value}/h',
   'overview.summary.openFinance': 'Open Finance',
-  'overview.intel.title': 'Smart summary',
+  'overview.intel.title': 'Overall status',
   'overview.intel.confidenceHigh': 'Full view · {period}',
   'overview.intel.confidenceLimited': 'Partial data · {period}',
   'overview.intel.confidenceLow': 'Limited data',
@@ -1160,4 +1160,16 @@ const Map<String, String> enUS = {
       'Could not open settings automatically. On Android, go to Settings > Apps > {app} > Notifications.',
   'notifications.os.settingsPackageHint':
       'If Android settings open, find "{app}" and turn Notifications on.',
+  'overview.miniNav.aria': 'Home section shortcuts',
+  'overview.miniNav.status': 'Status',
+  'overview.miniNav.attention': 'Pending',
+  'overview.miniNav.working': 'Running',
+  'overview.miniNav.results': 'Results',
+  'overview.miniNav.actions': 'Actions',
+  'overview.summary.costsOut': 'Costs & out',
+  'overview.summary.projectionIsolated':
+      'Separate future estimate: {amount} (not counted as cash)',
+  'overview.actions.reviewContent': 'Review content',
+  'overview.actions.calmNote':
+      'No urgent actions right now — jump to any area whenever you want.',
 };
