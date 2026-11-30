@@ -108,7 +108,47 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        () {
+          final alertChannels = visibleChannels
+              .where(
+                (c) =>
+                    c.integrationStatus == ChannelIntegrationStatus.atencao ||
+                    c.integrationStatus ==
+                        ChannelIntegrationStatus.desconectado,
+              )
+              .toList();
+          if (alertChannels.isEmpty) {
+            return const SizedBox(height: 16);
+          }
+          final firstAlert = alertChannels.first;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 12),
+              KeyedSubtree(
+                key: const Key('channels-health-alert'),
+                child: VyronAttentionStrip(
+                  title: t('channels.alert.title', {
+                    'count': '${alertChannels.length}',
+                  }),
+                  detail: t('channels.alert.detail', {
+                    'names': alertChannels.map((c) => c.name).join(', '),
+                  }),
+                  tone: alertChannels.any(
+                    (c) =>
+                        c.integrationStatus ==
+                        ChannelIntegrationStatus.desconectado,
+                  )
+                      ? VyronMetricTone.crimson
+                      : VyronMetricTone.amber,
+                  actionLabel: t('channels.testSync'),
+                  onAction: () => notifier.syncChannelDemo(firstAlert.id),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          );
+        }(),
 
         // KPI Row
         LayoutBuilder(

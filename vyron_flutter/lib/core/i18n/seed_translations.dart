@@ -27,6 +27,9 @@ String localizeActor(String actor, UiLanguage lang) {
   if (trimmed == 'Proprietário' || trimmed == 'Owner') {
     return lang == UiLanguage.enUS ? 'Owner' : 'Proprietário';
   }
+  if (trimmed == 'batch-executor') {
+    return lang == UiLanguage.enUS ? 'Automated routine' : 'Rotina automática';
+  }
   return actor;
 }
 

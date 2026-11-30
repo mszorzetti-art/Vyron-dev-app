@@ -276,10 +276,9 @@ void main() {
         expect(find.byKey(const Key('overview-actions-panel')), findsOneWidget);
         expect(find.text('O que o Vyron está fazendo'), findsOneWidget);
         expect(find.text('Principais ações'), findsOneWidget);
-        expect(find.text('Pausar tudo'), findsOneWidget);
+        expect(find.text('Segurar para STOP ALL'), findsOneWidget);
 
         // No legacy corporate/technical jargon on Home
-        expect(find.textContaining('STOP ALL'), findsNothing);
         expect(find.textContaining('manifesto SHA-256'), findsNothing);
         expect(find.textContaining('Prontidão e travas'), findsNothing);
         expect(tester.takeException(), isNull);
@@ -305,7 +304,7 @@ void main() {
         expect(find.text('More'), findsOneWidget);
         expect(find.text('What Vyron is doing'), findsOneWidget);
         expect(find.text('Quick actions'), findsOneWidget);
-        expect(find.text('Pause all'), findsOneWidget);
+        expect(find.text('Hold for STOP ALL'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));
         await tester.pumpAndSettle();

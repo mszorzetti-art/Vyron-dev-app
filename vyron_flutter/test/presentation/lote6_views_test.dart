@@ -63,7 +63,18 @@ void main() {
 
         final quickHalt = find.byKey(const Key('overview-quick-halt-btn'));
         await tester.ensureVisible(quickHalt);
-        await tester.tap(quickHalt);
+        final haltGesture = await tester.startGesture(
+          tester.getCenter(quickHalt),
+        );
+        await tester.pump(const Duration(milliseconds: 1200));
+        await haltGesture.up();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('vyron-halt-preset-maintenance')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vyron-control-continue')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vyron-control-confirm')));
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('vyron-halted-banner')), findsOneWidget);
@@ -100,7 +111,13 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-nav-brands')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Gestão de Marcas'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(VyronPageHeader),
+            matching: find.text('Marcas'),
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const Key('brands-compare-toggle')));
         await tester.pumpAndSettle();

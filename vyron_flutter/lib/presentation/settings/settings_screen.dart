@@ -8,12 +8,14 @@ import '../../application/state/vyron_state_notifier.dart';
 import '../../core/i18n/domain_labels.dart';
 import '../../core/i18n/seed_translations.dart';
 import '../../core/i18n/translate.dart';
+import '../../core/routing/vyron_router.dart';
 import '../../core/security/vyron_access_rules.dart';
 import '../../core/theme/vyron_colors.dart';
 import '../../core/widgets/vyron_ui.dart';
 import '../../domain/models/operations_settings_models.dart';
 import '../../domain/models/vyron_enums.dart';
 import '../../domain/rules/vyron_rules.dart';
+import '../shell/system_control_modal.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -538,65 +540,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 ],
                               ),
                             ),
-                            ElevatedButton(
-                              key: const Key('settings-stop-all-btn'),
-                              onPressed: () {
-                                if (isHalted) {
-                                  final res = notifier.resumeSystemControl(
-                                    settings.ownerName,
-                                    translate(lang, 'settings.resumeReason'),
-                                  );
-                                  setState(() {
-                                    _reconcileNotice = '';
-                                    if (!res.ok) {
-                                      _haltNoticeError = true;
-                                      _haltNotice =
-                                          res.reason ??
-                                          translate(
-                                            lang,
-                                            'settings.resumeBlockedFallback',
-                                          );
-                                    } else {
-                                      _haltNoticeError = false;
-                                      _haltNotice = translate(
-                                        lang,
-                                        'settings.resumeFeedback',
-                                      );
-                                    }
-                                  });
-                                } else {
-                                  final count = notifier.haltSystemControl(
-                                    settings.ownerName,
-                                    translate(lang, 'settings.haltReason'),
-                                  );
-                                  setState(() {
-                                    _reconcileNotice = '';
-                                    _haltNoticeError = true;
-                                    _haltNotice = translate(
-                                      lang,
-                                      'settings.haltFeedback',
-                                      {'count': count},
-                                    );
-                                  });
-                                }
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isHalted
-                                    ? VyronColors.electricCobalt
-                                    : (isDark
-                                          ? VyronColors.crimson
-                                          : VyronColors.crimsonLightButton),
-                                foregroundColor: Colors.white,
-                              ),
-                              child: Text(
-                                translate(
-                                  lang,
-                                  isHalted
-                                      ? 'settings.releaseAutonomy'
-                                      : 'settings.triggerStopAll',
+                            if (isHalted)
+                              ElevatedButton(
+                                key: const Key('settings-stop-all-btn'),
+                                onPressed: () => showSystemControlModal(
+                                  context: context,
+                                  mode: SystemControlModalMode.resume,
+                                  language: lang,
+                                  initialActor: settings.ownerName,
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: VyronColors.electricCobalt,
+                                  foregroundColor: Colors.white,
+                                ),
+                                child: Text(
+                                  translate(lang, 'settings.releaseAutonomy'),
+                                ),
+                              )
+                            else
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 280,
+                                ),
+                                child: VyronStopAllHoldButton(
+                                  key: const Key('settings-stop-all-btn'),
+                                  expanded: true,
+                                  label: translate(lang, 'controls.holdStopAll'),
+                                  holdingLabel: translate(
+                                    lang,
+                                    'controls.holdingStopAll',
+                                  ),
+                                  onHoldCompleted: () => showSystemControlModal(
+                                    context: context,
+                                    mode: SystemControlModalMode.halt,
+                                    language: lang,
+                                    initialActor: settings.ownerName,
+                                  ),
                                 ),
                               ),
-                            ),
                           ],
                         ),
                         if (_haltNotice.isNotEmpty) ...[
@@ -1196,9 +1177,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    translate(lang, 'settings.notifPrefs.title'),
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        translate(lang, 'settings.notifPrefs.title'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      TextButton.icon(
+                        key: const Key('settings-open-notifications-btn'),
+                        onPressed: () =>
+                            navigateToVyronModule(ref, NavModule.notifications),
+                        icon: const Icon(
+                          Icons.notifications_outlined,
+                          size: 15,
+                        ),
+                        label: Text(
+                          translate(lang, 'settings.notifPrefs.openCenter'),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   _NotifPrefTile(

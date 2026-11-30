@@ -35,6 +35,8 @@ class OsNotificationStatus {
   const OsNotificationStatus({
     required this.supported,
     required this.apiLevel,
+    this.packageName = '',
+    this.appLabel = '',
     required this.permissionStatus,
     required this.areNotificationsEnabled,
     required this.channelId,
@@ -50,6 +52,8 @@ class OsNotificationStatus {
   factory OsNotificationStatus.unsupported() => const OsNotificationStatus(
     supported: false,
     apiLevel: 0,
+    packageName: '',
+    appLabel: '',
     permissionStatus: OsNotificationPermissionStatus.unsupported,
     areNotificationsEnabled: false,
     channelId: '',
@@ -90,6 +94,8 @@ class OsNotificationStatus {
     return OsNotificationStatus(
       supported: map['supported'] as bool? ?? false,
       apiLevel: (map['apiLevel'] as num?)?.toInt() ?? 0,
+      packageName: map['packageName'] as String? ?? '',
+      appLabel: map['appLabel'] as String? ?? '',
       permissionStatus: perm,
       areNotificationsEnabled: map['areNotificationsEnabled'] as bool? ?? false,
       channelId: map['channelId'] as String? ?? '',
@@ -106,6 +112,8 @@ class OsNotificationStatus {
 
   final bool supported;
   final int apiLevel;
+  final String packageName;
+  final String appLabel;
   final OsNotificationPermissionStatus permissionStatus;
   final bool areNotificationsEnabled;
   final String channelId;
@@ -116,6 +124,8 @@ class OsNotificationStatus {
   final OsRingerMode ringerMode;
   final OsInterruptionFilter interruptionFilter;
   final bool canDisplayNow;
+
+  bool get isDisabled => supported && !canDisplayNow;
 
   bool get needsPermissionRequest =>
       supported && permissionStatus == OsNotificationPermissionStatus.denied;

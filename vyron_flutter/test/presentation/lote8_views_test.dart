@@ -120,29 +120,34 @@ void main() {
           expect(
             find.descendant(
               of: find.byType(VyronPageHeader),
-              matching: find.text('Automations & Agents'),
+              matching: find.text('Automações'),
             ),
             findsOneWidget,
           );
 
-          // Halt system controls via Stop All modal
-          await tester.tap(
-            find.byKey(const Key('automations-system-control-btn')),
+          // Halt system controls via Stop All 3-stage hold + confirm
+          final sysCtrlHalt = find.byKey(
+            const Key('automations-system-control-btn'),
           );
+          final haltGesture = await tester.startGesture(
+            tester.getCenter(sysCtrlHalt),
+          );
+          await tester.pump(const Duration(milliseconds: 1200));
+          await haltGesture.up();
           await tester.pumpAndSettle();
           await tester.enterText(
             find.byKey(const Key('vyron-control-reason')),
             'Parada de segurança Lote 8',
           );
+          await tester.tap(find.byKey(const Key('vyron-control-continue')));
+          await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('vyron-control-confirm')));
           await tester.pumpAndSettle();
 
           expect(find.text('Interrompido'), findsWidgets);
 
           // Switch to Jobs tab and verify fail-closed commit blocking
-          await tester.tap(
-            find.textContaining('Execuções de tarefas & Stop All'),
-          );
+          await tester.tap(find.textContaining('Execuções e segurança'));
           await tester.pumpAndSettle();
 
           final commitBtn = find.byKey(const Key('job-cmd-commit'));
@@ -180,7 +185,7 @@ void main() {
           expect(find.text('Ativo'), findsWidgets);
 
           // Switch back to Agents tab and open detail view
-          final agentsTab = find.textContaining('Agentes & Políticas');
+          final agentsTab = find.textContaining('Rotinas (');
           await tester.ensureVisible(agentsTab);
           await tester.tap(agentsTab);
           await tester.pumpAndSettle();
@@ -214,7 +219,13 @@ void main() {
           await tester.pumpAndSettle();
 
           await _goDesktopNav(tester, 'vyron-nav-activity');
-          expect(find.text('Activity & Registro de Auditoria'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(VyronPageHeader),
+              matching: find.text('Histórico'),
+            ),
+            findsOneWidget,
+          );
 
           await tester.enterText(
             find.byKey(const Key('activity-search-input')),
@@ -227,7 +238,7 @@ void main() {
           expect(
             find.descendant(
               of: find.byType(VyronPageHeader),
-              matching: find.text('Notifications'),
+              matching: find.text('Notificações'),
             ),
             findsOneWidget,
           );
@@ -267,20 +278,38 @@ void main() {
           await tester.tap(settingsNav);
           await tester.pumpAndSettle();
 
-          expect(find.text('Settings & Governança'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(VyronPageHeader),
+              matching: find.text('Configurações'),
+            ),
+            findsOneWidget,
+          );
 
           // Switch UI language to EN-US and back to PT-BR
           final enBtn = find.text('EN-US');
           await tester.ensureVisible(enBtn);
           await tester.tap(enBtn);
           await tester.pumpAndSettle();
-          expect(find.text('Settings & Governance'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(VyronPageHeader),
+              matching: find.text('Settings'),
+            ),
+            findsOneWidget,
+          );
 
           final ptBtn = find.text('PT-BR');
           await tester.ensureVisible(ptBtn);
           await tester.tap(ptBtn);
           await tester.pumpAndSettle();
-          expect(find.text('Settings & Governança'), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(VyronPageHeader),
+              matching: find.text('Configurações'),
+            ),
+            findsOneWidget,
+          );
 
           // Update password via PBKDF2
           final curPwd = find.byKey(const Key('settings-current-pwd'));

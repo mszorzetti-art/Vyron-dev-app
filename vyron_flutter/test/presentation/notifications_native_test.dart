@@ -34,6 +34,8 @@ class _MockNativeChannelHarness {
              'ringerMode': 'normal',
              'interruptionFilter': 'all',
              'canDisplayNow': true,
+             'packageName': 'com.marcuszorzetti.vyron.preview',
+             'appLabel': 'Vyron Preview',
            };
 
   final List<MethodCall> recordedCalls = <MethodCall>[];
@@ -279,6 +281,8 @@ void main() {
             'ringerMode': 'silent',
             'interruptionFilter': 'all',
             'canDisplayNow': true,
+            'packageName': 'com.marcuszorzetti.vyron.preview',
+            'appLabel': 'Vyron Preview',
           },
         );
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -311,11 +315,13 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('modo silencioso ou Não Perturbe'),
+          find.textContaining('silencioso ou Não Perturbe'),
           findsOneWidget,
         );
         expect(
-          find.textContaining('Push remoto via servidor não está ativo'),
+          find.textContaining(
+            'Notificações externas por servidor ainda não estão ativas',
+          ),
           findsOneWidget,
         );
 
@@ -334,7 +340,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('aparelho em silêncio ou Não Perturbe'),
+          find.textContaining('modo silencioso ou Não Perturbe'),
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
@@ -365,6 +371,8 @@ void main() {
             'ringerMode': 'normal',
             'interruptionFilter': 'all',
             'canDisplayNow': false,
+            'packageName': 'com.marcuszorzetti.vyron.preview',
+            'appLabel': 'Vyron Preview',
           },
         );
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -396,7 +404,9 @@ void main() {
           find.byKey(const Key('notifications-request-permission-btn')),
           findsOneWidget,
         );
-        expect(find.text('Permissão pendente'), findsOneWidget);
+        expect(find.text('Notificações desativadas'), findsOneWidget);
+        expect(find.text('Precisa de permissão'), findsOneWidget);
+        expect(find.text('Ativar notificações'), findsOneWidget);
 
         await tester.tap(
           find.byKey(const Key('notifications-request-permission-btn')),
@@ -408,7 +418,7 @@ void main() {
           ),
           isTrue,
         );
-        expect(find.text('Ativas na bandeja'), findsOneWidget);
+        expect(find.text('Ativadas'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         // Estado com permissão negada permanentemente oferece Abrir ajustes do sistema
@@ -429,6 +439,8 @@ void main() {
             'ringerMode': 'normal',
             'interruptionFilter': 'all',
             'canDisplayNow': false,
+            'packageName': 'com.marcuszorzetti.vyron.preview',
+            'appLabel': 'Vyron Preview',
           },
         );
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -458,13 +470,29 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-header-notifications-btn')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Bloqueadas no Android'), findsOneWidget);
+        expect(find.text('Notificações desativadas'), findsOneWidget);
+        expect(find.text('Desativadas no Android'), findsOneWidget);
+        expect(find.text('Ativar notificações'), findsOneWidget);
+        expect(find.textContaining('Vyron Preview'), findsWidgets);
         expect(
           find.byKey(const Key('notifications-request-permission-btn')),
           findsNothing,
         );
         expect(
           find.byKey(const Key('notifications-open-settings-btn')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const Key('notifications-simulate-btn')));
+        await tester.pumpAndSettle();
+        expect(
+          permDeniedHarness.recordedCalls
+              .where((c) => c.method == 'showLocalNotification')
+              .length,
+          0,
+        );
+        expect(
+          find.byKey(const Key('notifications-sim-feedback')),
           findsOneWidget,
         );
 
@@ -525,7 +553,7 @@ void main() {
         await _submitPasswordAndSettle(tester, 'vyron2026');
 
         // Após desbloquear, roteia diretamente ao módulo alvo da notificação
-        expect(find.text('Automations & Agents'), findsWidgets);
+        expect(find.text('Automações'), findsWidgets);
         expect(
           find.byKey(const Key('automations-system-control-btn')),
           findsOneWidget,

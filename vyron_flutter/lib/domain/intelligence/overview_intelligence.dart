@@ -573,11 +573,11 @@ AnalyticsSignalSummary computeAnalyticsSignals(
     return AnalyticsSignalSummary(
       hasData: false,
       headline: en
-          ? 'Insufficient telemetry for period synthesis'
-          : 'Dados insuficientes para síntese do período',
+          ? 'Not enough results for this filter yet'
+          : 'Ainda faltam resultados nesse filtro',
       subheadline: en
-          ? 'No active channels or tracked publications exist in the current scope.'
-          : 'Nenhum canal ativo ou publicação rastreada foi encontrada neste filtro.',
+          ? 'No active channels or tracked posts matched this brand and period.'
+          : 'Nenhum canal ativo ou conteúdo com leitura apareceu para essa marca e período.',
       signals: const [],
     );
   }
@@ -592,11 +592,11 @@ AnalyticsSignalSummary computeAnalyticsSignals(
       AnalyticsSignalItem(
         id: 'sig-top-growth',
         title: en
-            ? 'Strongest channel momentum: ${top.name}'
-            : 'Maior tração de canal: ${top.name}',
+            ? 'Fastest-growing channel: ${top.name}'
+            : 'Canal crescendo mais rápido: ${top.name}',
         detail: en
-            ? '${top.platform.wire} · ${formatCompactNumberForLang(top.views30d, language)} views in 30d'
-            : '${top.platform.wire} · ${formatCompactNumberForLang(top.views30d, language)} visualizações em 30d',
+            ? '${top.platform.wire} · ${formatCompactNumberForLang(top.views30d, language)} views in 30 days'
+            : '${top.platform.wire} · ${formatCompactNumberForLang(top.views30d, language)} visualizações em 30 dias',
         metricValue: '+${formatPercentForLang(top.growthPct30d, language)}',
         tone: VyronIntelligenceTone.emerald,
       ),
@@ -615,11 +615,11 @@ AnalyticsSignalSummary computeAnalyticsSignals(
         AnalyticsSignalItem(
           id: 'sig-channel-sync',
           title: en
-              ? 'Sync attention on ${first.name}'
-              : 'Sincronização em atenção: ${first.name}',
+              ? 'Channel needs attention: ${first.name}'
+              : 'Canal precisa de atenção: ${first.name}',
           detail: en
-              ? '${first.platform.wire} (${first.handle}) — verify connector sync before relying on recent cadence.'
-              : '${first.platform.wire} (${first.handle}) — valide a sincronização antes de inferir cadência recente.',
+              ? '${first.platform.wire} (${first.handle}) — reconnect or refresh it before relying on recent numbers.'
+              : '${first.platform.wire} (${first.handle}) — reconecte ou atualize antes de confiar nos números recentes.',
           metricValue: first.integrationStatus.wire,
           tone: VyronIntelligenceTone.amber,
         ),
@@ -645,11 +645,11 @@ AnalyticsSignalSummary computeAnalyticsSignals(
       AnalyticsSignalItem(
         id: 'sig-ctr-estimate',
         title: en
-            ? 'Tracked content conversion signal'
-            : 'Sinal de conversão em peças rastreadas',
+            ? 'Clicks and estimated sales from posts'
+            : 'Cliques e vendas estimadas nos conteúdos',
         detail: en
-            ? '${trackedContents.length} tracked item(s) · $totalClicks clicks · $totalConv est. conversions (flagged Estimate).'
-            : '${trackedContents.length} peça(s) rastreada(s) · $totalClicks cliques · $totalConv conv. est. (tratadas como Estimativa).',
+            ? '${trackedContents.length} tracked post(s) · $totalClicks clicks · $totalConv est. sales (Estimate).'
+            : '${trackedContents.length} conteúdo(s) acompanhado(s) · $totalClicks cliques · $totalConv vendas est. (Estimativa).',
         metricValue: 'CTR ${formatPercentForLang(ctr, language)}',
         tone: VyronIntelligenceTone.cobalt,
         isEstimate: true,
@@ -661,11 +661,11 @@ AnalyticsSignalSummary computeAnalyticsSignals(
   return AnalyticsSignalSummary(
     hasData: true,
     headline: en
-        ? 'Period synthesis (${period.wire}) across ${scopedChannels.length} channel(s)'
-        : 'Síntese do período (${period.wire}) em ${scopedChannels.length} canal(is)',
+        ? 'Summary (${period.wire}) across ${scopedChannels.length} channel(s)'
+        : 'Resumo (${period.wire}) em ${scopedChannels.length} canal(is)',
     subheadline: en
-        ? '${formatCompactNumberForLang(totalViews, language)} channel views · Per-item conversions remain labeled Estimate until confirmed.'
-        : '${formatCompactNumberForLang(totalViews, language)} views em canais · Conversões por peça permanecem como Estimativa até confirmação.',
+        ? '${formatCompactNumberForLang(totalViews, language)} channel views · Per-post sales remain Estimate until confirmed.'
+        : '${formatCompactNumberForLang(totalViews, language)} visualizações · Vendas por conteúdo ficam como Estimativa até confirmação.',
     signals: signals,
   );
 }

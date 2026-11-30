@@ -207,12 +207,18 @@ void main() {
             const Key('automations-system-control-btn'),
           );
           await tester.ensureVisible(systemControlBtn);
-          await tester.tap(systemControlBtn);
+          final haltGesture = await tester.startGesture(
+            tester.getCenter(systemControlBtn),
+          );
+          await tester.pump(const Duration(milliseconds: 1200));
+          await haltGesture.up();
           await tester.pumpAndSettle();
           await tester.enterText(
             find.byKey(const Key('vyron-control-reason')),
             'Teste fail-closed Fase 10',
           );
+          await tester.tap(find.byKey(const Key('vyron-control-continue')));
+          await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('vyron-control-confirm')));
           await tester.pumpAndSettle();
 

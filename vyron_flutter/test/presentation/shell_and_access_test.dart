@@ -127,7 +127,13 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-nav-settings')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Settings & Governança'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(VyronPageHeader),
+            matching: find.text('Configurações'),
+          ),
+          findsOneWidget,
+        );
         expect(
           find.byKey(const Key('vyron-mobile-back-to-more')),
           findsOneWidget,
@@ -152,13 +158,20 @@ void main() {
         await tester.pumpWidget(_buildApp(initialSession: activeSession));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('vyron-stop-all-btn')));
+        final stopAllBtn = find.byKey(const Key('vyron-stop-all-btn'));
+        final haltGesture = await tester.startGesture(
+          tester.getCenter(stopAllBtn),
+        );
+        await tester.pump(const Duration(milliseconds: 1200));
+        await haltGesture.up();
         await tester.pumpAndSettle();
 
         await tester.enterText(
           find.byKey(const Key('vyron-control-reason')),
           'Auditoria manual do lote',
         );
+        await tester.tap(find.byKey(const Key('vyron-control-continue')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('vyron-control-confirm')));
         await tester.pumpAndSettle();
 

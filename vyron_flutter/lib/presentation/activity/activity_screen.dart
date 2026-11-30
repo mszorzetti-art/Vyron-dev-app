@@ -33,8 +33,8 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   String _formatActorLabel(String actor, UiLanguage lang) {
     if (actor == 'batch-executor') {
       return lang == UiLanguage.enUS
-          ? 'Batch Runner (Local)'
-          : 'Executor em Lote (Local)';
+          ? 'Automated routine'
+          : 'Rotina automática';
     }
     return actor;
   }
@@ -181,7 +181,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
   }
 }
 
-class _ActivityRow extends StatelessWidget {
+class _ActivityRow extends StatefulWidget {
   const _ActivityRow({
     required this.event,
     this.brandName,
@@ -199,13 +199,26 @@ class _ActivityRow extends StatelessWidget {
   final bool showDivider;
 
   @override
+  State<_ActivityRow> createState() => _ActivityRowState();
+}
+
+class _ActivityRowState extends State<_ActivityRow> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
     final palette = context.vyronColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final event = widget.event;
+    final needsAction =
+        event.severity == ActivitySeverity.error ||
+        event.severity == ActivitySeverity.warning;
+    final hasExtra =
+        (event.justification != null && event.justification!.isNotEmpty);
 
     return VyronSectionDividerRow(
       showTopBorder: false,
-      showBottomBorder: showDivider,
+      showBottomBorder: widget.showDivider,
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,25 +236,42 @@ class _ActivityRow extends StatelessWidget {
                 children: [
                   Text(
                     event.action,
-                    style: Theme.of(context).textTheme.titleSmall
-                        ?.copyWith(color: severityColor, fontSize: 13),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: widget.severityColor,
+                      fontSize: 13.5,
+                    ),
                   ),
                   VyronToneBadge(
-                    label: labelActivityCategory(event.category, language),
+                    label: labelActivityCategory(
+                      event.category,
+                      widget.language,
+                    ),
                   ),
-                  if (brandName != null)
+                  if (needsAction)
+                    VyronToneBadge(
+                      label: translate(
+                        widget.language,
+                        'activity.needsActionBadge',
+                      ),
+                      tone: event.severity == ActivitySeverity.error
+                          ? VyronMetricTone.crimson
+                          : VyronMetricTone.amber,
+                    ),
+                  if (widget.brandName != null)
                     Text(
-                      brandName!,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: palette.textMuted, fontSize: 11),
+                      widget.brandName!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: palette.textMuted,
+                        fontSize: 11.5,
+                      ),
                     ),
                 ],
               ),
               Text(
-                '${formatDateTimeForLang(event.timestamp, language)} · $actorLabel',
+                '${formatDateTimeForLang(event.timestamp, widget.language)} · ${widget.actorLabel}',
                 style: TextStyle(
-                  fontFamily: VyronTypography.mono,
-                  fontSize: 11,
+                  fontFamily: VyronTypography.sans,
+                  fontSize: 11.5,
                   color: palette.textMuted,
                 ),
               ),
@@ -250,33 +280,69 @@ class _ActivityRow extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             event.detail,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: palette.textMuted),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: palette.textPrimary,
+              height: 1.4,
+            ),
           ),
-          if (event.justification != null &&
-              event.justification!.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? VyronColors.obsidianBlack.withValues(alpha: 0.45)
-                    : palette.surfaceAlt.withValues(alpha: 0.4),
-                border: Border(
-                  left: BorderSide(
-                    color: severityColor.withValues(alpha: 0.7),
-                    width: 2.5,
+          if (hasExtra) ...[
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: Key('activity-details-toggle-${event.id}'),
+                onPressed: () => setState(() => _expanded = !_expanded),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  minimumSize: const Size(0, 32),
+                ),
+                icon: Icon(
+                  _expanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: 16,
+                ),
+                label: Text(
+                  translate(
+                    widget.language,
+                    _expanded ? 'activity.hideDetails' : 'activity.viewDetails',
+                  ),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ),
+            if (_expanded) ...[
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? VyronColors.obsidianBlack.withValues(alpha: 0.45)
+                      : palette.surfaceAlt.withValues(alpha: 0.4),
+                  border: Border(
+                    left: BorderSide(
+                      color: widget.severityColor.withValues(alpha: 0.7),
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  translate(widget.language, 'activity.justificationPrefix', {
+                    'text': event.justification!,
+                  }),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: palette.textPrimary,
+                    fontSize: 11.5,
                   ),
                 ),
               ),
-              child: Text(
-                translate(language, 'activity.justificationPrefix', {
-                  'text': event.justification!,
-                }),
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: palette.textPrimary, fontSize: 11.5),
-              ),
-            ),
+            ],
           ],
         ],
       ),

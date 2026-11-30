@@ -17,6 +17,7 @@ import '../../domain/models/operations_settings_models.dart';
 import '../../domain/models/vyron_enums.dart';
 import '../../domain/rules/vyron_rules.dart';
 import '../charts/vyron_charts.dart';
+import '../shell/system_control_modal.dart';
 
 class OverviewScreen extends ConsumerStatefulWidget {
   const OverviewScreen({super.key});
@@ -556,25 +557,17 @@ class _OverviewScreenState extends ConsumerState<OverviewScreen> {
     final isHalted = domain.systemControl.state == SystemControlStatus.halted;
     final quickControlButton =
         domain.systemControl.state == SystemControlStatus.active
-        ? OutlinedButton.icon(
+        ? VyronStopAllHoldButton(
             key: const Key('overview-quick-halt-btn'),
-            onPressed: () {
-              notifier.haltSystemControl(
-                t('common.owner'),
-                t('overview.haltReasonCard'),
-              );
-            },
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(0, 48),
-              foregroundColor: isDark
-                  ? VyronColors.crimsonDarkText
-                  : VyronColors.crimsonLightText,
-              side: BorderSide(
-                color: VyronColors.crimson.withValues(alpha: 0.4),
-              ),
+            expanded: true,
+            label: t('controls.holdStopAll'),
+            holdingLabel: t('controls.holdingStopAll'),
+            onHoldCompleted: () => showSystemControlModal(
+              context: context,
+              mode: SystemControlModalMode.halt,
+              language: lang,
+              initialActor: domain.settings.ownerName,
             ),
-            icon: const Icon(Icons.pause_circle_outline, size: 18),
-            label: Text(t('overview.automations.quickHalt')),
           )
         : ElevatedButton.icon(
             key: const Key('overview-reconcile-resume-btn'),

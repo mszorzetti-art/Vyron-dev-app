@@ -127,41 +127,43 @@ class _AutomationsScreenState extends ConsumerState<AutomationsScreen> {
           title: translate(lang, 'automations.title'),
           subtitle: translate(lang, 'automations.subtitle'),
           actions: [
-            ElevatedButton.icon(
-              key: const Key('automations-system-control-btn'),
-              onPressed: () {
-                showSystemControlModal(
-                  context: context,
-                  mode: isHalted
-                      ? SystemControlModalMode.resume
-                      : SystemControlModalMode.halt,
-                  language: lang,
-                  initialActor: domain.settings.ownerName,
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isHalted
-                    ? VyronColors.electricCobalt
-                    : (isDark
-                          ? VyronColors.crimson
-                          : VyronColors.crimsonLightButton),
-                foregroundColor: Colors.white,
-              ),
-              icon: Icon(
-                isHalted
-                    ? Icons.play_arrow_rounded
-                    : Icons.stop_circle_outlined,
-                size: 16,
-              ),
-              label: Text(
-                translate(
-                  lang,
-                  isHalted
-                      ? 'automations.haltedResume'
-                      : 'automations.stopAllImmediate',
+            if (isHalted)
+              ElevatedButton.icon(
+                key: const Key('automations-system-control-btn'),
+                onPressed: () {
+                  showSystemControlModal(
+                    context: context,
+                    mode: SystemControlModalMode.resume,
+                    language: lang,
+                    initialActor: domain.settings.ownerName,
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: VyronColors.electricCobalt,
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                label: Text(translate(lang, 'automations.haltedResume')),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 260),
+                child: VyronStopAllHoldButton(
+                  key: const Key('automations-system-control-btn'),
+                  compact: true,
+                  expanded: false,
+                  label: translate(lang, 'controls.holdStopAll'),
+                  holdingLabel: translate(lang, 'controls.holdingStopAll'),
+                  onHoldCompleted: () {
+                    showSystemControlModal(
+                      context: context,
+                      mode: SystemControlModalMode.halt,
+                      language: lang,
+                      initialActor: domain.settings.ownerName,
+                    );
+                  },
                 ),
               ),
-            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -326,13 +328,13 @@ class _AutomationsScreenState extends ConsumerState<AutomationsScreen> {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        '${labelAgentCategory(agent.category, lang)} · ${translate(lang, 'automations.card.meta', {'level': agent.autonomyLevel, 'max': agent.limits.maxActionsPerDay})}',
+                                        '${labelAgentCategory(agent.category, lang)} · ${translate(lang, 'automations.card.simpleMeta', {'max': agent.limits.maxActionsPerDay})}',
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall
                                             ?.copyWith(
                                               color: palette.textMuted,
-                                              fontSize: 11,
+                                              fontSize: 11.5,
                                             ),
                                       ),
                                     ],
@@ -581,34 +583,43 @@ class _AutomationsScreenState extends ConsumerState<AutomationsScreen> {
                       ),
                     ],
                     const SizedBox(height: 14),
-                    ElevatedButton(
-                      onPressed: () {
-                        showSystemControlModal(
-                          context: context,
-                          mode: isHalted
-                              ? SystemControlModalMode.resume
-                              : SystemControlModalMode.halt,
-                          language: lang,
-                          initialActor: domain.settings.ownerName,
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isHalted
-                            ? VyronColors.electricCobalt
-                            : (isDark
-                                  ? VyronColors.crimson
-                                  : VyronColors.crimsonLightButton),
-                        foregroundColor: Colors.white,
-                      ),
-                      child: Text(
-                        translate(
-                          lang,
-                          isHalted
-                              ? 'automations.jobs.cliResume'
-                              : 'automations.jobs.cliHalt',
+                    if (isHalted)
+                      ElevatedButton(
+                        key: const Key('automations-inline-stop-all-btn'),
+                        onPressed: () {
+                          showSystemControlModal(
+                            context: context,
+                            mode: SystemControlModalMode.resume,
+                            language: lang,
+                            initialActor: domain.settings.ownerName,
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: VyronColors.electricCobalt,
+                          foregroundColor: Colors.white,
                         ),
+                        child: Text(
+                          translate(lang, 'automations.jobs.cliResume'),
+                        ),
+                      )
+                    else
+                      VyronStopAllHoldButton(
+                        key: const Key('automations-inline-stop-all-btn'),
+                        expanded: true,
+                        label: translate(lang, 'controls.holdStopAll'),
+                        holdingLabel: translate(
+                          lang,
+                          'controls.holdingStopAll',
+                        ),
+                        onHoldCompleted: () {
+                          showSystemControlModal(
+                            context: context,
+                            mode: SystemControlModalMode.halt,
+                            language: lang,
+                            initialActor: domain.settings.ownerName,
+                          );
+                        },
                       ),
-                    ),
                   ],
                 ),
               );
@@ -1297,9 +1308,8 @@ class _AutomationDetailViewState extends ConsumerState<_AutomationDetailView> {
         const SizedBox(height: 8),
         VyronPageHeader(
           title: agent.name,
-          subtitle: translate(lang, 'automations.detail.subtitle', {
+          subtitle: translate(lang, 'automations.detail.simpleSubtitle', {
             'category': labelAgentCategory(agent.category, lang),
-            'level': agent.autonomyLevel,
             'levelLabel': labelAutonomyLevel(agent.autonomyLevel, lang),
             'scope': agent.brandScope == 'all'
                 ? translate(lang, 'automations.detail.allBrands')
@@ -1433,11 +1443,7 @@ class _AutomationDetailViewState extends ConsumerState<_AutomationDetailView> {
                         ),
                       ),
                       VyronToneBadge(
-                        label: translate(
-                          lang,
-                          'automations.detail.levelBadge',
-                          {'level': agent.autonomyLevel},
-                        ),
+                        label: labelAutonomyLevel(agent.autonomyLevel, lang),
                       ),
                     ],
                   ),
@@ -1446,21 +1452,6 @@ class _AutomationDetailViewState extends ConsumerState<_AutomationDetailView> {
                     agent.responsibility,
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: palette.textMuted),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    translate(lang, 'automations.detail.dependencies'),
-                    style: Theme.of(context).textTheme.labelSmall
-                        ?.copyWith(color: palette.textMuted),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      for (final dep in agent.dependencies)
-                        VyronToneBadge(label: dep),
-                    ],
                   ),
                   const SizedBox(height: 12),
                   for (var idx = 0; idx < agent.flowSteps.length; idx++)
@@ -1487,6 +1478,21 @@ class _AutomationDetailViewState extends ConsumerState<_AutomationDetailView> {
                         ],
                       ),
                     ),
+                  const SizedBox(height: 12),
+                  VyronDisclosureSection(
+                    title: translate(lang, 'automations.detail.dependencies'),
+                    badge: '${agent.dependencies.length}',
+                    leadingIcon: Icons.link_rounded,
+                    initiallyExpanded: false,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final dep in agent.dependencies)
+                          VyronToneBadge(label: dep),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             );

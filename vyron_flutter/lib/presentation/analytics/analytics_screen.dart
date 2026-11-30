@@ -346,17 +346,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ],
         const SizedBox(height: 16),
 
-        // KPI Row
+        // 3 clear KPIs (no cryptic RPM jargon on primary view)
         LayoutBuilder(
           builder: (context, constraints) {
-            final cols = constraints.maxWidth >= 960
-                ? 4
-                : (constraints.maxWidth >= 560 ? 2 : 1);
+            final cols = constraints.maxWidth >= 780
+                ? 3
+                : (constraints.maxWidth >= 520 ? 2 : 1);
             const gap = 14.0;
             final cardW = (constraints.maxWidth - gap * (cols - 1)) / cols;
-            final rpmVal = totalTraffic > 0
-                ? (finance.confirmedCommercialResult / totalTraffic) * 1000.0
-                : 0.0;
             final effValue = efficiency.realizedCashPerHour != null
                 ? '${formatCurrencyForLang(efficiency.realizedCashPerHour!, currency, lang)}/h'
                 : t('common.na');
@@ -402,27 +399,22 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     tone: VyronMetricTone.emerald,
                   ),
                 ),
-                SizedBox(
-                  width: cardW,
-                  child: VyronMetricBlock(
-                    label: t('analytics.kpi.rpm'),
-                    value: formatCurrencyForLang(rpmVal, currency, lang),
-                    helper: t('analytics.kpi.rpmHelper'),
-                  ),
-                ),
               ],
             );
           },
         ),
         const SizedBox(height: 18),
 
-        // Computed Period Signal Synthesis
+        // Plain-language Q&A Results Summary
         _buildPeriodSynthesisPanel(
           context,
           signals: analyticsSignals,
+          filteredChannels: filteredChannels,
+          filteredContents: filteredContents,
           palette: palette,
           isDark: isDark,
           t: t,
+          lang: lang,
         ),
         const SizedBox(height: 18),
 
@@ -522,17 +514,26 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
         const SizedBox(height: 18),
 
-        // Content & Product Attribution Table / Cards
-        _buildAttributionPanel(
-          context,
-          filteredContents: filteredContents,
-          currency: currency,
-          lang: lang,
-          palette: palette,
-          isDark: isDark,
-          t: t,
+        // Progressive Disclosure: Per-post detail & tracking (Estimate)
+        VyronDisclosureSection(
+          key: const Key('analytics-attribution-disclosure'),
+          title: t('analytics.attribution.title'),
+          subtitle: t('analytics.attribution.subtitle'),
+          badge: '${filteredContents.length}',
+          badgeTone: VyronMetricTone.amber,
+          leadingIcon: Icons.table_rows_outlined,
+          initiallyExpanded: false,
+          child: _buildAttributionPanel(
+            context,
+            filteredContents: filteredContents,
+            currency: currency,
+            lang: lang,
+            palette: palette,
+            isDark: isDark,
+            t: t,
+          ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
 
         // Progressive Disclosure: Anomalies & Structural ML Readiness
         VyronDisclosureSection(
@@ -682,9 +683,12 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   Widget _buildPeriodSynthesisPanel(
     BuildContext context, {
     required AnalyticsSignalSummary signals,
+    required List<Channel> filteredChannels,
+    required List<ContentItem> filteredContents,
     required VyronPaletteExtension palette,
     required bool isDark,
     required String Function(String, [Map<String, String>?]) t,
+    required UiLanguage lang,
   }) {
     if (!signals.hasData) {
       return VyronStateNotice(
@@ -705,6 +709,45 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       VyronIntelligenceTone.neutral => palette.textPrimary,
     };
 
+    final sortedGrowth = [...filteredChannels]
+      ..sort((a, b) => b.growthPct30d.compareTo(a.growthPct30d));
+    final topChannel = sortedGrowth.isNotEmpty ? sortedGrowth.first : null;
+    final attentionChannels = filteredChannels
+        .where(
+          (c) =>
+              c.integrationStatus == ChannelIntegrationStatus.atencao ||
+              c.integrationStatus == ChannelIntegrationStatus.desconectado,
+        )
+        .toList();
+    final lowRetentionContents = filteredContents
+        .where((c) => (c.metrics?.retention30sPct ?? 100) < 40)
+        .toList();
+
+    final growingText = topChannel != null
+        ? t('analytics.qa.growingValue', {
+            'name': topChannel.name,
+            'pct': formatPercentForLang(topChannel.growthPct30d, lang, 1),
+          })
+        : t('analytics.qa.noneYet');
+
+    final attentionText = attentionChannels.isNotEmpty
+        ? t('analytics.qa.attentionChannel', {
+            'name': attentionChannels.first.name,
+          })
+        : (lowRetentionContents.isNotEmpty
+              ? t('analytics.qa.attentionRetention', {
+                  'count': '${lowRetentionContents.length}',
+                })
+              : t('analytics.qa.attentionClear'));
+
+    final suggestionText = attentionChannels.isNotEmpty
+        ? t('analytics.qa.suggestReconnect', {
+            'name': attentionChannels.first.name,
+          })
+        : (topChannel != null
+              ? t('analytics.qa.suggestFocus', {'name': topChannel.name})
+              : t('analytics.qa.suggestDefault'));
+
     return VyronSurfacePanel(
       padding: VyronPanelPadding.md,
       child: Column(
@@ -714,22 +757,54 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             title: t('analytics.synthesis.title'),
             subtitle: signals.subheadline,
           ),
-          const SizedBox(height: 6),
-          Text(
-            signals.headline,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: palette.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final threeCols = constraints.maxWidth >= 760;
+              final cards = [
+                _ResultInsightCard(
+                  label: t('analytics.qa.growingLabel'),
+                  text: growingText,
+                  tone: VyronMetricTone.emerald,
+                ),
+                _ResultInsightCard(
+                  label: t('analytics.qa.attentionLabel'),
+                  text: attentionText,
+                  tone: attentionChannels.isNotEmpty ||
+                          lowRetentionContents.isNotEmpty
+                      ? VyronMetricTone.amber
+                      : VyronMetricTone.neutral,
+                ),
+                _ResultInsightCard(
+                  label: t('analytics.qa.suggestLabel'),
+                  text: suggestionText,
+                  tone: VyronMetricTone.cobalt,
+                ),
+              ];
+              if (threeCols) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < cards.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      Expanded(child: cards[i]),
+                    ],
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    cards[i],
+                  ],
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 8),
-          if (signals.signals.isEmpty)
-            Text(
-              t('analytics.synthesis.empty'),
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: palette.textMuted),
-            )
-          else
+          if (signals.signals.isNotEmpty) ...[
+            const SizedBox(height: 12),
             for (var idx = 0; idx < signals.signals.length; idx++)
               VyronSectionDividerRow(
                 showTopBorder: idx > 0,
@@ -782,6 +857,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ],
                 ),
               ),
+          ],
         ],
       ),
     );
@@ -1242,21 +1318,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ? VyronColors.emeraldDarkText
         : VyronColors.emeraldLightText;
 
-    return VyronSurfacePanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            t('analytics.attribution.title'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            t('analytics.attribution.subtitle'),
-            style: TextStyle(fontSize: 12, color: palette.textMuted),
-          ),
-          const SizedBox(height: 14),
-          LayoutBuilder(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth < 720) {
                 return Column(
@@ -1577,9 +1642,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 ),
               );
             },
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1620,6 +1684,65 @@ class _AttrCell extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ResultInsightCard extends StatelessWidget {
+  const _ResultInsightCard({
+    required this.label,
+    required this.text,
+    required this.tone,
+  });
+
+  final String label;
+  final String text;
+  final VyronMetricTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.vyronColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = switch (tone) {
+      VyronMetricTone.emerald =>
+        isDark ? VyronColors.emeraldDarkText : VyronColors.emeraldLightText,
+      VyronMetricTone.amber =>
+        isDark ? VyronColors.amberDarkText : VyronColors.amberLightText,
+      VyronMetricTone.cobalt => palette.cobaltText,
+      VyronMetricTone.crimson =>
+        isDark ? VyronColors.crimsonDarkText : VyronColors.crimsonLightText,
+      VyronMetricTone.neutral => palette.textMuted,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: palette.panelBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: VyronTypography.sans,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: palette.textPrimary,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

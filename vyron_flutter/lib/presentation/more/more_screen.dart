@@ -161,14 +161,14 @@ class MoreScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                       InkWell(
                         key: const Key('vyron-more-control-btn'),
-                        onTap: () => showSystemControlModal(
-                          context: context,
-                          mode: isHalted
-                              ? SystemControlModalMode.resume
-                              : SystemControlModalMode.halt,
-                          language: lang,
-                          initialActor: domain.settings.ownerName,
-                        ),
+                        onTap: isHalted
+                            ? () => showSystemControlModal(
+                                context: context,
+                                mode: SystemControlModalMode.resume,
+                                language: lang,
+                                initialActor: domain.settings.ownerName,
+                              )
+                            : () => onOpenModule(NavModule.settings),
                         borderRadius: BorderRadius.circular(10),
                         child: Container(
                           constraints: const BoxConstraints(minHeight: 40),
@@ -433,29 +433,20 @@ class MoreScreen extends ConsumerWidget {
                             icon: const Icon(Icons.play_arrow_rounded, size: 18),
                             label: Text(translate(lang, 'controls.resumeSystem')),
                           )
-                        : OutlinedButton.icon(
+                        : VyronStopAllHoldButton(
                             key: const Key('vyron-more-stop-all-btn'),
-                            onPressed: () => showSystemControlModal(
+                            expanded: true,
+                            label: translate(lang, 'controls.holdStopAll'),
+                            holdingLabel: translate(
+                              lang,
+                              'controls.holdingStopAll',
+                            ),
+                            onHoldCompleted: () => showSystemControlModal(
                               context: context,
                               mode: SystemControlModalMode.halt,
                               language: lang,
                               initialActor: domain.settings.ownerName,
                             ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: isDark
-                                  ? VyronColors.crimsonDarkText
-                                  : VyronColors.crimsonLightText,
-                              side: BorderSide(
-                                color: VyronColors.crimson.withValues(
-                                  alpha: 0.4,
-                                ),
-                              ),
-                            ),
-                            icon: const Icon(
-                              Icons.pause_circle_outline,
-                              size: 18,
-                            ),
-                            label: Text(translate(lang, 'controls.stopAll')),
                           ),
                   ),
                   const SizedBox(height: 10),

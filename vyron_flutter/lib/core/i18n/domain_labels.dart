@@ -76,10 +76,19 @@ String labelChannelIntegrationStatus(
   ChannelIntegrationStatus status,
   UiLanguage lang,
 ) {
-  if (lang == UiLanguage.ptBR) return status.wire;
+  if (lang == UiLanguage.ptBR) {
+    switch (status) {
+      case ChannelIntegrationStatus.configuradoDemo:
+        return 'Conectado (Demo)';
+      case ChannelIntegrationStatus.atencao:
+        return 'Atenção';
+      case ChannelIntegrationStatus.desconectado:
+        return 'Desconectado';
+    }
+  }
   switch (status) {
     case ChannelIntegrationStatus.configuradoDemo:
-      return 'Configured (Demo)';
+      return 'Connected (Demo)';
     case ChannelIntegrationStatus.atencao:
       return 'Attention';
     case ChannelIntegrationStatus.desconectado:
@@ -351,18 +360,33 @@ String labelFeedbackCategory(FeedbackCategory cat, UiLanguage lang) {
 }
 
 String labelAgentCategory(AgentCategory category, UiLanguage lang) {
-  if (lang == UiLanguage.enUS) return category.wire;
+  if (lang == UiLanguage.enUS) {
+    switch (category) {
+      case AgentCategory.research:
+        return 'Research';
+      case AgentCategory.productIntelligence:
+        return 'Products';
+      case AgentCategory.content:
+        return 'Content';
+      case AgentCategory.analytics:
+        return 'Results';
+      case AgentCategory.finance:
+        return 'Finance';
+      case AgentCategory.operations:
+        return 'Operations';
+    }
+  }
   switch (category) {
     case AgentCategory.research:
       return 'Pesquisa';
     case AgentCategory.productIntelligence:
-      return 'Inteligência de Produtos';
+      return 'Produtos';
     case AgentCategory.content:
       return 'Conteúdo';
     case AgentCategory.analytics:
-      return 'Analytics';
+      return 'Resultados';
     case AgentCategory.finance:
-      return 'Financeiro';
+      return 'Finanças';
     case AgentCategory.operations:
       return 'Operações';
   }
@@ -403,17 +427,36 @@ String labelAutonomyLevel(int level, UiLanguage lang) {
 
 String labelActivityCategory(ActivityCategory cat, UiLanguage lang) {
   if (lang == UiLanguage.ptBR) {
-    return cat == ActivityCategory.jobRun ? 'Execução de tarefa' : cat.wire;
+    switch (cat) {
+      case ActivityCategory.decisao:
+        return 'Decisão';
+      case ActivityCategory.autorizacaoHash:
+        return 'Liberação de envio';
+      case ActivityCategory.stopAll:
+        return 'Parar tudo';
+      case ActivityCategory.jobRun:
+        return 'Rotina automática';
+      case ActivityCategory.produto:
+        return 'Produto';
+      case ActivityCategory.conteudo:
+        return 'Conteúdo';
+      case ActivityCategory.financas:
+        return 'Finanças';
+      case ActivityCategory.automacao:
+        return 'Automação';
+      case ActivityCategory.sistema:
+        return 'Sistema';
+    }
   }
   switch (cat) {
     case ActivityCategory.decisao:
       return 'Decision';
     case ActivityCategory.autorizacaoHash:
-      return 'Hash Authorization';
+      return 'Publish approval';
     case ActivityCategory.stopAll:
       return 'Stop All';
     case ActivityCategory.jobRun:
-      return 'Job Run';
+      return 'Automated routine';
     case ActivityCategory.produto:
       return 'Product';
     case ActivityCategory.conteudo:

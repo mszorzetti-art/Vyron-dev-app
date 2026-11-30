@@ -293,6 +293,17 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
                       width: cardW,
                       child: _BrandPortfolioCard(
                         rollup: r,
+                        attentionChannelsCount: domain.channels
+                            .where(
+                              (c) =>
+                                  c.brandId == r.brand.id &&
+                                  (c.integrationStatus ==
+                                          ChannelIntegrationStatus.atencao ||
+                                      c.integrationStatus ==
+                                          ChannelIntegrationStatus
+                                              .desconectado),
+                            )
+                            .length,
                         currency: currency,
                         language: lang,
                         onOpenDetails: () => navigateToVyronModule(
@@ -341,12 +352,14 @@ class _BrandsScreenState extends ConsumerState<BrandsScreen> {
 class _BrandPortfolioCard extends StatelessWidget {
   const _BrandPortfolioCard({
     required this.rollup,
+    required this.attentionChannelsCount,
     required this.currency,
     required this.language,
     required this.onOpenDetails,
   });
 
   final BrandRollup rollup;
+  final int attentionChannelsCount;
   final CurrencyCode currency;
   final UiLanguage language;
   final VoidCallback onOpenDetails;
@@ -418,10 +431,10 @@ class _BrandPortfolioCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${labelComplianceMarket(brand.market, language)} · ${brand.timezone} · ${brand.publishWindow}',
+                  '${labelComplianceMarket(brand.market, language)} · ${brand.language} · ${brand.publishWindow}',
                   style: TextStyle(
-                    fontFamily: VyronTypography.mono,
-                    fontSize: 11,
+                    fontFamily: VyronTypography.sans,
+                    fontSize: 12,
                     color: palette.textMuted,
                   ),
                 ),
@@ -474,12 +487,20 @@ class _BrandPortfolioCard extends StatelessWidget {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    VyronToneBadge(
-                      label: t('brands.card.pillars', {
-                        'count': '${brand.pillars.length}',
-                      }),
-                      tone: VyronMetricTone.neutral,
-                    ),
+                    if (attentionChannelsCount > 0)
+                      VyronToneBadge(
+                        label: t('brands.card.channelIssue', {
+                          'count': '$attentionChannelsCount',
+                        }),
+                        tone: VyronMetricTone.amber,
+                      )
+                    else
+                      VyronToneBadge(
+                        label: t('brands.card.pillars', {
+                          'count': '${brand.pillars.length}',
+                        }),
+                        tone: VyronMetricTone.neutral,
+                      ),
                     OutlinedButton.icon(
                       key: Key('brand-open-${brand.id}'),
                       onPressed: onOpenDetails,
@@ -661,12 +682,10 @@ class _BrandDetailView extends ConsumerWidget {
 
         VyronPageHeader(
           title: brand.name,
-          subtitle: t('brands.detail.subtitle', {
+          subtitle: t('brands.detail.simpleSubtitle', {
             'niche': brand.niche,
             'market': labelComplianceMarket(brand.market, lang),
             'lang': brand.language,
-            'tz': brand.timezone,
-            'archetype': labelBrandArchetype(brand.archetype, lang),
           }),
           actions: [
             VyronStatusLabel(
@@ -675,6 +694,20 @@ class _BrandDetailView extends ConsumerWidget {
             ),
           ],
         ),
+        if (brandChannels.any(
+          (c) =>
+              c.integrationStatus == ChannelIntegrationStatus.atencao ||
+              c.integrationStatus == ChannelIntegrationStatus.desconectado,
+        )) ...[
+          const SizedBox(height: 12),
+          VyronAttentionStrip(
+            title: t('brands.detail.channelAlertTitle'),
+            detail: t('brands.detail.channelAlertDesc'),
+            tone: VyronMetricTone.amber,
+            actionLabel: t('brands.detail.manageChannels'),
+            onAction: () => navigateToVyronModule(ref, NavModule.channels),
+          ),
+        ],
         const SizedBox(height: 16),
 
         // KPI Row
@@ -748,7 +781,7 @@ class _BrandDetailView extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
 
-        // Identity & Pillars
+        // Identity & Pillars (technical typography/hex/timezone tucked in disclosure)
         VyronSurfacePanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -762,47 +795,6 @@ class _BrandDetailView extends ConsumerWidget {
                 brand.description,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: palette.textMuted, height: 1.45),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 20,
-                runSpacing: 12,
-                children: [
-                  _IdentityMetaField(
-                    label: t('brands.detail.tzWindow'),
-                    value: '${brand.timezone} · ${brand.publishWindow}',
-                    monospace: true,
-                  ),
-                  _IdentityMetaField(
-                    label: t('brands.detail.archetype'),
-                    value: labelBrandArchetype(brand.archetype, lang),
-                  ),
-                  _IdentityMetaField(
-                    label: t('brands.detail.typography'),
-                    value: brand.typographyNote,
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        t('brands.detail.palette'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: palette.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _ColorSwatchChip(hex: brand.accentColor),
-                          const SizedBox(width: 8),
-                          _ColorSwatchChip(hex: brand.secondaryColor),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
               ),
               const SizedBox(height: 14),
               Text(
@@ -819,6 +811,54 @@ class _BrandDetailView extends ConsumerWidget {
                 children: [
                   for (final pillar in brand.pillars)
                     VyronToneBadge(label: pillar, tone: VyronMetricTone.cobalt),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        VyronDisclosureSection(
+          key: const Key('brand-tech-identity-disclosure'),
+          title: t('brands.detail.visualSpecsTitle'),
+          subtitle: t('brands.detail.visualSpecsSubtitle'),
+          leadingIcon: Icons.palette_outlined,
+          initiallyExpanded: false,
+          child: Wrap(
+            spacing: 20,
+            runSpacing: 12,
+            children: [
+              _IdentityMetaField(
+                label: t('brands.detail.tzWindow'),
+                value: '${brand.timezone} · ${brand.publishWindow}',
+                monospace: true,
+              ),
+              _IdentityMetaField(
+                label: t('brands.detail.archetype'),
+                value: labelBrandArchetype(brand.archetype, lang),
+              ),
+              _IdentityMetaField(
+                label: t('brands.detail.typography'),
+                value: brand.typographyNote,
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t('brands.detail.palette'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: palette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ColorSwatchChip(hex: brand.accentColor),
+                      const SizedBox(width: 8),
+                      _ColorSwatchChip(hex: brand.secondaryColor),
+                    ],
+                  ),
                 ],
               ),
             ],

@@ -172,8 +172,8 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-nav-channels')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Gestão de Canais'), findsOneWidget);
-        expect(find.text('Audiência total agregada'), findsOneWidget);
+        expect(find.text('Canais'), findsWidgets);
+        expect(find.text('Audiência total'), findsOneWidget);
 
         await tester.tap(
           find.descendant(
@@ -239,13 +239,19 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-nav-analytics')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Analytics & Inteligência'), findsOneWidget);
+        expect(find.text('Resultados'), findsWidgets);
+        final attrDisclosure = find.byKey(
+          const Key('analytics-attribution-disclosure'),
+        );
+        await tester.ensureVisible(attrDisclosure);
+        await tester.tap(attrDisclosure);
+        await tester.pumpAndSettle();
         expect(
           find.textContaining('Estimativa [Em investigação]'),
           findsWidgets,
         );
 
-        await tester.tap(find.text('CTR (%)'));
+        await tester.tap(find.text('Taxa de clique (%)'));
         await tester.pumpAndSettle();
 
         final langSwitch = find.text('Idioma');

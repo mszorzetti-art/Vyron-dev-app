@@ -560,7 +560,7 @@ class _VyronSidebarContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 38,
+                  height: 40,
                   child: isHalted
                       ? ElevatedButton.icon(
                           key: const Key('vyron-resume-system-btn'),
@@ -588,31 +588,17 @@ class _VyronSidebarContent extends StatelessWidget {
                             ),
                           ),
                         )
-                      : ElevatedButton.icon(
+                      : VyronStopAllHoldButton(
                           key: const Key('vyron-stop-all-btn'),
-                          onPressed: () =>
+                          compact: true,
+                          expanded: true,
+                          label: translate(language, 'controls.holdStopAll'),
+                          holdingLabel: translate(
+                            language,
+                            'controls.holdingStopAll',
+                          ),
+                          onHoldCompleted: () =>
                               onOpenControlModal(SystemControlModalMode.halt),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: isDark
-                                ? VyronColors.crimson
-                                : VyronColors.crimsonLightButton,
-                            foregroundColor: Colors.white,
-                            side: BorderSide(
-                              color: VyronColors.crimsonDarkText.withValues(
-                                alpha: 0.25,
-                              ),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                          ),
-                          icon: const Icon(Icons.pause_circle_outline, size: 16),
-                          label: Text(
-                            translate(language, 'controls.stopAll'),
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
                         ),
                 ),
                 const SizedBox(height: 10),

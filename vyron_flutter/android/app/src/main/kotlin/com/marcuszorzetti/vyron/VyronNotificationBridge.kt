@@ -213,11 +213,17 @@ class VyronNotificationBridge(
             "all"
         }
 
+        val appLabel = runCatching {
+            ctx.applicationInfo.loadLabel(ctx.packageManager).toString()
+        }.getOrDefault("Vyron")
+
         val canDisplayNow = permGranted && areEnabled && channelEnabled
 
         return mapOf(
             "supported" to true,
             "apiLevel" to Build.VERSION.SDK_INT,
+            "packageName" to ctx.packageName,
+            "appLabel" to appLabel,
             "permissionStatus" to permStatus,
             "areNotificationsEnabled" to areEnabled,
             "channelId" to ANDROID_CHANNEL_ID,
@@ -260,7 +266,27 @@ class VyronNotificationBridge(
     private fun openAppOrChannelSettings(): Boolean {
         val ctx = appContext()
         val pkg = ctx.packageName
+        val nmCompat = NotificationManagerCompat.from(ctx)
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelDisabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.getNotificationChannel(ANDROID_CHANNEL_ID)?.importance ==
+                NotificationManager.IMPORTANCE_NONE
+        } else {
+            false
+        }
+
         val candidates = mutableListOf<Intent>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            nmCompat.areNotificationsEnabled() &&
+            channelDisabled
+        ) {
+            candidates.add(
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, ANDROID_CHANNEL_ID)
+                },
+            )
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             candidates.add(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
@@ -274,9 +300,11 @@ class VyronNotificationBridge(
             },
         )
         for (intent in candidates) {
-            val resolved = intent.resolveActivity(ctx.packageManager)
-            if (resolved != null) {
+            val launched = runCatching {
                 activity.startActivity(intent)
+                true
+            }.getOrDefault(false)
+            if (launched) {
                 return true
             }
         }
