@@ -1,4 +1,5 @@
 import '../../core/i18n/formatters.dart';
+import '../../core/i18n/seed_translations.dart';
 import '../rules/vyron_rules.dart';
 import '../models/brand_product_models.dart';
 import '../models/operations_settings_models.dart';
@@ -110,6 +111,60 @@ class AnalyticsSignalSummary {
   final List<AnalyticsSignalItem> signals;
 }
 
+enum OwnerApprovalKind { content, product, automation }
+
+class OwnerApprovalRequest {
+  const OwnerApprovalRequest({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.reason,
+    required this.actionLabel,
+    required this.targetModule,
+    required this.entityId,
+    required this.tone,
+  });
+
+  final String id;
+  final OwnerApprovalKind kind;
+  final String title;
+  final String reason;
+  final String actionLabel;
+  final NavModule targetModule;
+  final String entityId;
+  final VyronIntelligenceTone tone;
+}
+
+enum HomeOperationState {
+  running,
+  paused,
+  blocked,
+  needsAttention,
+  noAutomations,
+}
+
+class HomeOperationStatus {
+  const HomeOperationStatus({
+    required this.state,
+    required this.label,
+    required this.reason,
+    required this.runningCount,
+    required this.pausedCount,
+    required this.errorCount,
+    required this.orphanedJobsCount,
+    this.focusAutomationId,
+  });
+
+  final HomeOperationState state;
+  final String label;
+  final String reason;
+  final int runningCount;
+  final int pausedCount;
+  final int errorCount;
+  final int orphanedJobsCount;
+  final String? focusAutomationId;
+}
+
 bool _matchesBrand(String itemBrandId, String brandFilter) {
   return brandFilter == 'all' || itemBrandId == brandFilter;
 }
@@ -117,6 +172,15 @@ bool _matchesBrand(String itemBrandId, String brandFilter) {
 bool _matchesProductBrand(Product p, String brandFilter) {
   if (brandFilter == 'all') return true;
   return p.brandId == brandFilter || p.linkedBrandIds.contains(brandFilter);
+}
+
+bool _matchesAutomationBrand(AutomationAgent a, String brandFilter) {
+  if (brandFilter == 'all') return true;
+  final scope = a.brandScope.trim();
+  return scope == 'all' ||
+      scope == 'Todas' ||
+      scope == 'All' ||
+      scope == brandFilter;
 }
 
 OverviewIntelligenceReport computeOverviewIntelligence(
@@ -152,10 +216,9 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       .where((c) => _matchesBrand(c.brandId, brandFilter))
       .toList();
 
-  final scopedAutomations = domain.automations.where((a) {
-    if (brandFilter == 'all') return true;
-    return a.brandScope == 'all' || a.brandScope == brandFilter;
-  }).toList();
+  final scopedAutomations = domain.automations
+      .where((a) => _matchesAutomationBrand(a, brandFilter))
+      .toList();
 
   final fin = calculateFinanceSummary(
     domain.financeEntries,
@@ -668,5 +731,265 @@ AnalyticsSignalSummary computeAnalyticsSignals(
         ? '${formatCompactNumberForLang(totalViews, language)} channel views · Per-post sales remain Estimate until confirmed.'
         : '${formatCompactNumberForLang(totalViews, language)} visualizações · Vendas por conteúdo ficam como Estimativa até confirmação.',
     signals: signals,
+  );
+}
+
+List<OwnerApprovalRequest> computeHomeApprovalRequests(
+  VyronState domain, {
+  required String brandFilter,
+  required bool excludeTest,
+  required UiLanguage language,
+}) {
+  final en = language == UiLanguage.enUS;
+  final requests = <OwnerApprovalRequest>[];
+
+  final scopedContents = domain.contents
+      .where((c) => _matchesBrand(c.brandId, brandFilter))
+      .toList();
+  final pendingContents = <({String id, String title, bool editedAfterApproval})>[];
+
+  for (final rawContent in scopedContents) {
+    final isInReview = rawContent.status == ContentStatus.inReview;
+    var editedAfterApproval = false;
+    if (!isInReview && rawContent.status == ContentStatus.approved) {
+      final eval = evaluateContentPreSendChecks(
+        rawContent,
+        domain.systemControl,
+        evidenceFreshnessMaxHours: domain.settings.evidenceFreshnessMaxHours,
+        language: language,
+      );
+      editedAfterApproval = !eval.checks.first.passed;
+    }
+    if (!isInReview && !editedAfterApproval) continue;
+
+    final localized = localizeContentDisplay(rawContent, language);
+    pendingContents.add((
+      id: rawContent.id,
+      title: localized.title,
+      editedAfterApproval: editedAfterApproval,
+    ));
+    requests.add(
+      OwnerApprovalRequest(
+        id: 'req-content-${rawContent.id}',
+        kind: OwnerApprovalKind.content,
+        title: localized.title,
+        reason: editedAfterApproval
+            ? (en
+                  ? 'Content edited after approval; needs re-confirmation.'
+                  : 'Editado após aprovação; precisa confirmar novamente.')
+            : (en
+                  ? 'Content ready for your review before publishing.'
+                  : 'Conteúdo aguardando sua revisão para publicação.'),
+        actionLabel: en ? 'Review' : 'Revisar',
+        targetModule: NavModule.content,
+        entityId: rawContent.id,
+        tone: VyronIntelligenceTone.amber,
+      ),
+    );
+  }
+
+  final candidateProducts = domain.products
+      .where(
+        (p) =>
+            (!excludeTest || !p.isTest) &&
+            _matchesProductBrand(p, brandFilter) &&
+            p.status == ProductStatus.candidate,
+      )
+      .toList();
+
+  for (final rawProduct in candidateProducts) {
+    final localized = localizeProduct(rawProduct, language);
+    requests.add(
+      OwnerApprovalRequest(
+        id: 'req-product-${rawProduct.id}',
+        kind: OwnerApprovalKind.product,
+        title: localized.name,
+        reason: en
+            ? 'New product candidate (${localized.platform}) waiting for approval.'
+            : 'Produto candidato (${localized.platform}) aguardando avaliação.',
+        actionLabel: en ? 'Evaluate' : 'Avaliar',
+        targetModule: NavModule.products,
+        entityId: rawProduct.id,
+        tone: VyronIntelligenceTone.cobalt,
+      ),
+    );
+  }
+
+  final scopedAutomations = domain.automations
+      .where((a) => _matchesAutomationBrand(a, brandFilter))
+      .toList();
+
+  for (final rawAgent in scopedAutomations) {
+    if (rawAgent.pendingApprovalCount <= 0) continue;
+    // Avoid duplicating individual candidate products / review contents
+    // that are already listed one by one above.
+    if (rawAgent.category == AgentCategory.productIntelligence &&
+        candidateProducts.isNotEmpty) {
+      continue;
+    }
+    if (rawAgent.category == AgentCategory.content &&
+        pendingContents.isNotEmpty) {
+      continue;
+    }
+
+    final localized = localizeAgent(rawAgent, language);
+    final summary = localized.pendingApprovalSummary?.trim();
+    requests.add(
+      OwnerApprovalRequest(
+        id: 'req-auto-${rawAgent.id}',
+        kind: OwnerApprovalKind.automation,
+        title: localized.name,
+        reason: (summary != null && summary.isNotEmpty)
+            ? summary
+            : (en
+                  ? 'Operational request waiting for authorization.'
+                  : 'Solicitação operacional aguardando sua autorização.'),
+        actionLabel: en ? 'Authorize' : 'Autorizar',
+        targetModule: NavModule.automations,
+        entityId: rawAgent.id,
+        tone: VyronIntelligenceTone.amber,
+      ),
+    );
+  }
+
+  return requests;
+}
+
+String _cleanOperationalError(String raw) {
+  var text = raw.replaceAll(
+    RegExp(r'\s*\(?SHA-?256[:\s#a-fA-F0-9.\-]*\)?', caseSensitive: false),
+    '',
+  );
+  text = text.replaceAll(RegExp(r'job_run\s*órfão\s*\(#?\d+\)', caseSensitive: false), 'tarefa parada');
+  text = text.replaceAll(RegExp(r'job_run', caseSensitive: false), 'tarefa');
+  text = text.replaceAll(RegExp(r'\s*\(#\d+\)'), '');
+  text = text.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+  return text.isEmpty ? raw : text;
+}
+
+HomeOperationStatus computeHomeOperationStatus(
+  VyronState domain, {
+  required String brandFilter,
+  required UiLanguage language,
+}) {
+  final en = language == UiLanguage.enUS;
+  final isHalted =
+      domain.systemControl.state == SystemControlStatus.halted ||
+      domain.settings.emergencyStopActive;
+  final scopedAutomations = domain.automations
+      .where((a) => _matchesAutomationBrand(a, brandFilter))
+      .toList();
+  final runningCount = scopedAutomations
+      .where((a) => a.state == AgentRunState.running)
+      .length;
+  final errorAgents = scopedAutomations
+      .where((a) => a.state == AgentRunState.error)
+      .toList();
+  final pausedCount = scopedAutomations
+      .where(
+        (a) =>
+            a.state == AgentRunState.idle ||
+            a.state == AgentRunState.waitingApproval,
+      )
+      .length;
+  final orphanedJobs = domain.jobRuns
+      .where(
+        (j) =>
+            j.status == JobRunStatus.running ||
+            j.status == JobRunStatus.unknown,
+      )
+      .toList();
+
+  if (isHalted) {
+    final localizedReason = localizeSystemControlReason(
+      domain.systemControl.reason,
+      language,
+    ).trim();
+    return HomeOperationStatus(
+      state: HomeOperationState.blocked,
+      label: en ? 'Blocked' : 'Bloqueadas',
+      reason: localizedReason.isNotEmpty
+          ? localizedReason
+          : (en
+                ? 'Automations and sends are blocked until verified and resumed in Automations.'
+                : 'Automações e envios estão bloqueados até verificação e retomada em Automações.'),
+      runningCount: 0,
+      pausedCount: scopedAutomations.length,
+      errorCount: errorAgents.length,
+      orphanedJobsCount: orphanedJobs.length,
+    );
+  }
+
+  if (errorAgents.isNotEmpty || orphanedJobs.isNotEmpty) {
+    final localizedErrorAgent = errorAgents.isNotEmpty
+        ? localizeAgent(errorAgents.first, language)
+        : null;
+    final rawError = localizedErrorAgent?.lastError?.trim();
+    final reason = (rawError != null && rawError.isNotEmpty)
+        ? _cleanOperationalError(rawError)
+        : (en
+              ? '${orphanedJobs.length} background task(s) stalled and need attention in Automations.'
+              : '${orphanedJobs.length} tarefa(s) parada(s) precisam de verificação em Automações.');
+    return HomeOperationStatus(
+      state: HomeOperationState.needsAttention,
+      label: en ? 'Needs attention' : 'Necessitando de atenção',
+      reason: reason,
+      runningCount: runningCount,
+      pausedCount: pausedCount,
+      errorCount: errorAgents.length,
+      orphanedJobsCount: orphanedJobs.length,
+      focusAutomationId: localizedErrorAgent?.id,
+    );
+  }
+
+  if (scopedAutomations.isEmpty) {
+    return HomeOperationStatus(
+      state: HomeOperationState.noAutomations,
+      label: en ? 'Paused' : 'Pausadas',
+      reason: en
+          ? 'No automations active for this brand filter.'
+          : 'Nenhuma automação configurada neste filtro.',
+      runningCount: 0,
+      pausedCount: 0,
+      errorCount: 0,
+      orphanedJobsCount: 0,
+    );
+  }
+
+  if (runningCount == 0) {
+    final waitingApprovalOnly = scopedAutomations.any(
+      (a) => a.state == AgentRunState.waitingApproval,
+    );
+    return HomeOperationStatus(
+      state: HomeOperationState.paused,
+      label: en ? 'Paused' : 'Pausadas',
+      reason: waitingApprovalOnly
+          ? (en
+                ? 'Automations are paused waiting for your decisions.'
+                : 'As automações estão paradas aguardando suas decisões.')
+          : (en
+                ? 'Automations are paused right now.'
+                : 'As automações estão pausadas no momento.'),
+      runningCount: 0,
+      pausedCount: pausedCount,
+      errorCount: 0,
+      orphanedJobsCount: 0,
+    );
+  }
+
+  return HomeOperationStatus(
+    state: HomeOperationState.running,
+    label: en ? 'Running' : 'Funcionando',
+    reason: pausedCount > 0
+        ? (en
+              ? '$runningCount running normally · $pausedCount paused.'
+              : '$runningCount em execução normal · $pausedCount pausada(s).')
+        : (en
+              ? '$runningCount automation(s) running normally.'
+              : '$runningCount automação(ões) funcionando normalmente.'),
+    runningCount: runningCount,
+    pausedCount: pausedCount,
+    errorCount: 0,
+    orphanedJobsCount: 0,
   );
 }
