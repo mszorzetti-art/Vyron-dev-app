@@ -911,13 +911,17 @@ class _SeriesLegendChip extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Text(
-                config.label,
-                style: TextStyle(
-                  fontFamily: VyronTypography.sans,
-                  fontSize: 11,
-                  fontWeight: hidden ? FontWeight.w400 : FontWeight.w500,
-                  color: hidden ? palette.textMuted : palette.textPrimary,
+              Flexible(
+                child: Text(
+                  config.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: VyronTypography.sans,
+                    fontSize: 11,
+                    fontWeight: hidden ? FontWeight.w400 : FontWeight.w500,
+                    color: hidden ? palette.textMuted : palette.textPrimary,
+                  ),
                 ),
               ),
             ],

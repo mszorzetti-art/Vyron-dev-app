@@ -124,7 +124,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(VyronPageHeader),
-            matching: find.text('Products & Intelligence'),
+            matching: find.text('Produtos'),
           ),
           findsOneWidget,
         );
@@ -153,7 +153,12 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-content')));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Calendário Editorial'));
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('content-subview-switch')),
+            matching: find.text('Calendário'),
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('content-calendar-panel')), findsOneWidget);

@@ -233,6 +233,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
         label: translate(lang, 'finance.chart.seriesPending'),
         color: VyronColors.amber,
         dashed: true,
+        defaultHidden: true,
       ),
       VyronSeriesConfig(
         id: 'outflows',
@@ -308,7 +309,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
         ),
         const SizedBox(height: 18),
 
-        // 4 KPI blocks
+        // 4 KPI blocks ordered by cash reality: In Cash -> Confirmed -> Pending -> Future Projection
+        VyronSectionTitle(
+          title: translate(lang, 'finance.overviewPlainTitle'),
+        ),
+        const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
             final cols = constraints.maxWidth >= 980
@@ -321,15 +326,21 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 (constraints.maxWidth - (cols - 1) * spacing) / cols;
             final cards = [
               VyronMetricBlock(
-                key: const Key('finance-kpi-pending'),
-                label: translate(lang, 'finance.kpi.pending'),
+                key: const Key('finance-kpi-budget'),
+                label: translate(lang, 'finance.kpi.budget'),
                 value: formatCurrencyForLang(
-                  summary.pendingCommissions,
+                  summary.availableReinvestmentBudget,
                   currency,
                   lang,
                 ),
-                helper: translate(lang, 'finance.kpi.pendingHelper'),
-                tone: VyronMetricTone.amber,
+                helper: translate(lang, 'finance.kpi.budgetHelper', {
+                  'amount': formatCurrencyForLang(
+                    summary.receivedCashIn,
+                    currency,
+                    lang,
+                  ),
+                }),
+                tone: VyronMetricTone.emerald,
               ),
               VyronMetricBlock(
                 key: const Key('finance-kpi-confirmed'),
@@ -349,21 +360,15 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 tone: VyronMetricTone.cobalt,
               ),
               VyronMetricBlock(
-                key: const Key('finance-kpi-budget'),
-                label: translate(lang, 'finance.kpi.budget'),
+                key: const Key('finance-kpi-pending'),
+                label: translate(lang, 'finance.kpi.pending'),
                 value: formatCurrencyForLang(
-                  summary.availableReinvestmentBudget,
+                  summary.pendingCommissions,
                   currency,
                   lang,
                 ),
-                helper: translate(lang, 'finance.kpi.budgetHelper', {
-                  'amount': formatCurrencyForLang(
-                    summary.receivedCashIn,
-                    currency,
-                    lang,
-                  ),
-                }),
-                tone: VyronMetricTone.emerald,
+                helper: translate(lang, 'finance.kpi.pendingHelper'),
+                tone: VyronMetricTone.amber,
               ),
               VyronMetricBlock(
                 key: const Key('finance-kpi-projections'),
@@ -385,42 +390,6 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
               ],
             );
           },
-        ),
-        const SizedBox(height: 14),
-
-        // 3-part mandatory capital separation strip
-        VyronSurfacePanel(
-          padding: VyronPanelPadding.sm,
-          child: Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                translate(lang, 'finance.stageClarity.title'),
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: palette.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              _StageClarityDot(
-                color: isDark
-                    ? VyronColors.amberDarkText
-                    : VyronColors.amberLightText,
-                label: translate(lang, 'finance.stageClarity.pendingRule'),
-              ),
-              _StageClarityDot(
-                color: palette.cobaltText,
-                label: translate(lang, 'finance.stageClarity.confirmedRule'),
-              ),
-              _StageClarityDot(
-                color: isDark
-                    ? VyronColors.emeraldDarkText
-                    : VyronColors.emeraldLightText,
-                label: translate(lang, 'finance.stageClarity.cashRule'),
-              ),
-            ],
-          ),
         ),
         const SizedBox(height: 12),
         _IsolatedStageMixStrip(
@@ -992,7 +961,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 ),
                 const SizedBox(height: 12),
                 VyronDisclosureSection(
-                  title: translate(lang, 'finance.fx.disclosureTitle'),
+                  key: const Key('finance-fx-disclosure'),
+                  title: translate(lang, 'finance.fxDisclosureTitle'),
+                  subtitle: translate(lang, 'finance.fxDisclosureSubtitle', {
+                    'currency': currency.wire,
+                  }),
                   badge: 'USD · EUR',
                   leadingIcon: Icons.currency_exchange_rounded,
                   initiallyExpanded: false,
@@ -1566,36 +1539,6 @@ class _MiniVal extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _StageClarityDot extends StatelessWidget {
-  const _StageClarityDot({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.vyronColors;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: palette.textMuted, fontSize: 11),
-          ),
-        ),
-      ],
     );
   }
 }

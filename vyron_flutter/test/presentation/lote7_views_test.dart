@@ -48,10 +48,7 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-nav-content')));
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Content Studio & Aprovação por Hash'),
-          findsOneWidget,
-        );
+        expect(find.text('Conteúdo'), findsOneWidget);
         expect(find.byKey(const Key('content-hash-panel')), findsOneWidget);
         expect(
           find.byKey(const Key('content-check-hashMatch')),
@@ -68,7 +65,7 @@ void main() {
         await tester.tap(cnt2Item);
         await tester.pumpAndSettle();
 
-        expect(find.text('Sem autorização ativa nesta versão'), findsOneWidget);
+        expect(find.text('Ainda sem liberação para esta versão'), findsOneWidget);
 
         // Revalidate evidence and authorize individual hash
         final revalidateBtn = find.byKey(const Key('content-revalidate-btn'));
@@ -100,7 +97,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byKey(const Key('content-revoke-btn')), findsNothing);
-        expect(find.text('Sem autorização ativa nesta versão'), findsOneWidget);
+        expect(find.text('Ainda sem liberação para esta versão'), findsOneWidget);
 
         // Reject with structured feedback (requires non-empty note)
         final rejectBtn = find.byKey(const Key('content-reject-btn'));
@@ -118,7 +115,7 @@ void main() {
         // Switch to Editorial Calendar and tap a scheduled item
         final calTab = find.descendant(
           of: find.byKey(const Key('content-subview-switch')),
-          matching: find.text('Calendário Editorial'),
+          matching: find.text('Calendário'),
         );
         await tester.ensureVisible(calTab);
         await tester.tap(calTab);
@@ -149,12 +146,14 @@ void main() {
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-content')));
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Content Studio & Aprovação por Hash'),
-          findsOneWidget,
-        );
+        expect(find.text('Conteúdo'), findsOneWidget);
 
-        await tester.tap(find.text('Calendário Editorial'));
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('content-subview-switch')),
+            matching: find.text('Calendário'),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('content-calendar-panel')), findsOneWidget);
       },

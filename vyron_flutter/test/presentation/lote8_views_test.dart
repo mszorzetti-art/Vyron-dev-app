@@ -57,7 +57,7 @@ void main() {
 
           await _goDesktopNav(tester, 'vyron-nav-finance');
 
-          expect(find.text('Financeiro & Conciliação'), findsOneWidget);
+          expect(find.text('Finanças'), findsWidgets);
           expect(find.byKey(const Key('finance-kpi-pending')), findsOneWidget);
           expect(
             find.byKey(const Key('finance-kpi-confirmed')),
@@ -243,7 +243,7 @@ void main() {
           expect(
             find.descendant(
               of: find.byType(VyronPageHeader),
-              matching: find.text('Content Studio & Aprovação por Hash'),
+              matching: find.text('Conteúdo'),
             ),
             findsOneWidget,
           );

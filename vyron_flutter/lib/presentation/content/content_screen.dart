@@ -1093,23 +1093,42 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
       t: t,
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 960) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: 4, child: queuePanel),
-              const SizedBox(width: 18),
-              Expanded(flex: 8, child: workspaceColumn),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [queuePanel, const SizedBox(height: 18), workspaceColumn],
-        );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Text(
+            t('content.flowHint'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: palette.textMuted,
+              fontSize: 12,
+            ),
+          ),
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth >= 960) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 4, child: queuePanel),
+                  const SizedBox(width: 18),
+                  Expanded(flex: 8, child: workspaceColumn),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                queuePanel,
+                const SizedBox(height: 18),
+                workspaceColumn,
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -1345,11 +1364,15 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
     }
 
     final blockedCount = preSendEval.checks.where((c) => !c.passed).length;
+    final hashAuthOk =
+        auth != null &&
+        auth.revoked != true &&
+        auth.authorizedHash == preSendEval.recalculatedHash;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 1. Main Manifest & Editorial Controls
+        // 1. Editorial Workspace ("O que será publicado")
         VyronSurfacePanel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1400,205 +1423,135 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                         ],
                       ),
                     ),
-                    VyronStatusLabel(
-                      status: labelContentStatus(item.status, lang),
-                      statusKey: item.status.wire,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        VyronStatusLabel(
+                          status: labelContentStatus(item.status, lang),
+                          statusKey: item.status.wire,
+                        ),
+                        VyronToneBadge(
+                          label: hashAuthOk
+                              ? t('content.hashOk')
+                              : auth != null
+                              ? t('content.hashInvalid')
+                              : t('content.noHash'),
+                          tone: hashAuthOk
+                              ? VyronMetricTone.emerald
+                              : VyronMetricTone.amber,
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
+              VyronSectionTitle(title: t('content.editSectionTitle')),
+              const SizedBox(height: 12),
 
-              // 4 Operational & Governance Parameters
+              // Primary Publishing Controls: Date & Visibility
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final cols = constraints.maxWidth >= 700
-                      ? 4
-                      : (constraints.maxWidth >= 460 ? 2 : 1);
-                  const gap = 12.0;
-                  final cellW =
-                      (constraints.maxWidth - gap * (cols - 1)) / cols;
-
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
+                  final wide = constraints.maxWidth >= 500;
+                  final dateField = Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        width: cellW,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              t('content.field.scheduledDate'),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: palette.textMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            OutlinedButton.icon(
-                              key: const Key('content-scheduled-date-btn'),
-                              onPressed: () =>
-                                  _pickScheduledDate(context, item, lang),
-                              icon: const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 14,
-                              ),
-                              label: Text(
-                                formatDateForLang(item.scheduledDate, lang),
-                                style: const TextStyle(
-                                  fontFamily: VyronTypography.mono,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size.fromHeight(44),
-                                alignment: Alignment.centerLeft,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        t('content.field.scheduledDate'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: palette.textMuted,
                         ),
                       ),
-                      SizedBox(
-                        width: cellW,
-                        child: VyronDropdownField<ContentVisibility>(
-                          key: const Key('content-visibility-dropdown'),
-                          labelText: t('content.field.visibility'),
-                          value: item.visibility,
-                          items: [
-                            DropdownMenuItem(
-                              value: ContentVisibility.privateVis,
-                              child: Text(
-                                '${labelContentVisibility(ContentVisibility.privateVis, lang)} (${t('common.privateEnv')})',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: ContentVisibility.unlisted,
-                              child: Text(
-                                labelContentVisibility(
-                                  ContentVisibility.unlisted,
-                                  lang,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            DropdownMenuItem(
-                              value: ContentVisibility.publicVis,
-                              child: Text(
-                                labelContentVisibility(
-                                  ContentVisibility.publicVis,
-                                  lang,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                          onChanged: (next) {
-                            if (next == null) return;
-                            notifier.updateContent(
-                              item.id,
-                              ContentUpdatePatch(visibility: next),
-                            );
-                          },
+                      const SizedBox(height: 6),
+                      OutlinedButton.icon(
+                        key: const Key('content-scheduled-date-btn'),
+                        onPressed: () =>
+                            _pickScheduledDate(context, item, lang),
+                        icon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 14,
                         ),
-                      ),
-                      SizedBox(
-                        width: cellW,
-                        child: VyronDropdownField<AnalysisMethod>(
-                          key: const Key('content-analysis-dropdown'),
-                          labelText: t('content.field.analysisMethod'),
-                          value: item.analysisMethod,
-                          items: [
-                            for (final am in AnalysisMethod.values)
-                              DropdownMenuItem(
-                                value: am,
-                                child: Text(
-                                  labelAnalysisMethod(am, lang),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (next) {
-                            if (next == null) return;
-                            notifier.updateContent(
-                              item.id,
-                              ContentUpdatePatch(analysisMethod: next),
-                            );
-                          },
+                        label: Text(
+                          formatDateForLang(item.scheduledDate, lang),
+                          style: const TextStyle(
+                            fontFamily: VyronTypography.mono,
+                            fontSize: 12,
+                          ),
                         ),
-                      ),
-                      SizedBox(
-                        width: cellW,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: VyronDropdownField<SensitiveTopic>(
-                                key: const Key('content-sensitive-dropdown'),
-                                labelText: t('content.field.sensitiveHours'),
-                                value: item.sensitiveTopic,
-                                items: [
-                                  for (final st in SensitiveTopic.values)
-                                    DropdownMenuItem(
-                                      value: st,
-                                      child: Text(
-                                        labelSensitiveTopic(st, lang),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged: (next) {
-                                  if (next == null) return;
-                                  notifier.updateContent(
-                                    item.id,
-                                    ContentUpdatePatch(sensitiveTopic: next),
-                                  );
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              width: 72,
-                              child: TextField(
-                                key: const Key('content-hours-field'),
-                                controller: _hoursCtrl,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontFamily: VyronTypography.mono,
-                                  fontSize: 12,
-                                ),
-                                decoration: const InputDecoration(
-                                  labelText: 'h',
-                                ),
-                                onChanged: (raw) {
-                                  final parsed = double.tryParse(
-                                    raw.replaceAll(',', '.'),
-                                  );
-                                  if (parsed == null) return;
-                                  notifier.updateContent(
-                                    item.id,
-                                    ContentUpdatePatch(
-                                      humanHoursLogged: math.max(0.0, parsed),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          alignment: Alignment.centerLeft,
                         ),
                       ),
                     ],
                   );
+                  final visField = VyronDropdownField<ContentVisibility>(
+                    key: const Key('content-visibility-dropdown'),
+                    labelText: t('content.field.visibility'),
+                    value: item.visibility,
+                    items: [
+                      DropdownMenuItem(
+                        value: ContentVisibility.privateVis,
+                        child: Text(
+                          '${labelContentVisibility(ContentVisibility.privateVis, lang)} (${t('common.privateEnv')})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: ContentVisibility.unlisted,
+                        child: Text(
+                          labelContentVisibility(
+                            ContentVisibility.unlisted,
+                            lang,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: ContentVisibility.publicVis,
+                        child: Text(
+                          labelContentVisibility(
+                            ContentVisibility.publicVis,
+                            lang,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    onChanged: (next) {
+                      if (next == null) return;
+                      notifier.updateContent(
+                        item.id,
+                        ContentUpdatePatch(visibility: next),
+                      );
+                    },
+                  );
+
+                  if (wide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(child: dateField),
+                        const SizedBox(width: 12),
+                        Expanded(child: visField),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      dateField,
+                      const SizedBox(height: 12),
+                      visField,
+                    ],
+                  );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
               // Description
               TextField(
@@ -1691,12 +1644,20 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                   );
                 },
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-              // 3 Compliance Checkboxes
+              // Quick Editorial Checks
+              Text(
+                t('content.checklistTitle'),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: palette.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
               LayoutBuilder(
                 builder: (context, constraints) {
-                  final cols = constraints.maxWidth >= 640 ? 3 : 1;
+                  final cols = constraints.maxWidth >= 520 ? 2 : 1;
                   const gap = 10.0;
                   final tileW =
                       (constraints.maxWidth - gap * (cols - 1)) / cols;
@@ -1730,28 +1691,151 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                           );
                         },
                       ),
-                      _CheckToggleCard(
-                        key: const Key('content-unclassified-risk-check'),
-                        width: tileW,
-                        value: item.unclassifiedRiskFlag,
-                        label: t('content.field.unclassifiedRisk'),
-                        onChanged: (checked) {
-                          notifier.updateContent(
-                            item.id,
-                            ContentUpdatePatch(unclassifiedRiskFlag: checked),
-                          );
-                        },
-                      ),
                     ],
                   );
                 },
+              ),
+              const SizedBox(height: 14),
+
+              // Progressive Disclosure for Secondary Editorial Metadata
+              VyronDisclosureSection(
+                title: t('content.field.analysisMethod'),
+                subtitle: t('content.field.sensitiveHours'),
+                leadingIcon: Icons.tune_rounded,
+                initiallyExpanded: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final wide = constraints.maxWidth >= 520;
+                        final analysisField =
+                            VyronDropdownField<AnalysisMethod>(
+                              key: const Key('content-analysis-dropdown'),
+                              labelText: t('content.field.analysisMethod'),
+                              value: item.analysisMethod,
+                              items: [
+                                for (final am in AnalysisMethod.values)
+                                  DropdownMenuItem(
+                                    value: am,
+                                    child: Text(
+                                      labelAnalysisMethod(am, lang),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (next) {
+                                if (next == null) return;
+                                notifier.updateContent(
+                                  item.id,
+                                  ContentUpdatePatch(analysisMethod: next),
+                                );
+                              },
+                            );
+                        final sensitiveAndHours = Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: VyronDropdownField<SensitiveTopic>(
+                                key: const Key('content-sensitive-dropdown'),
+                                labelText: t('content.field.sensitiveHours'),
+                                value: item.sensitiveTopic,
+                                items: [
+                                  for (final st in SensitiveTopic.values)
+                                    DropdownMenuItem(
+                                      value: st,
+                                      child: Text(
+                                        labelSensitiveTopic(st, lang),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (next) {
+                                  if (next == null) return;
+                                  notifier.updateContent(
+                                    item.id,
+                                    ContentUpdatePatch(sensitiveTopic: next),
+                                  );
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 72,
+                              child: TextField(
+                                key: const Key('content-hours-field'),
+                                controller: _hoursCtrl,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontFamily: VyronTypography.mono,
+                                  fontSize: 12,
+                                ),
+                                decoration: const InputDecoration(
+                                  labelText: 'h',
+                                ),
+                                onChanged: (raw) {
+                                  final parsed = double.tryParse(
+                                    raw.replaceAll(',', '.'),
+                                  );
+                                  if (parsed == null) return;
+                                  notifier.updateContent(
+                                    item.id,
+                                    ContentUpdatePatch(
+                                      humanHoursLogged: math.max(0.0, parsed),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        );
+                        if (wide) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: analysisField),
+                              const SizedBox(width: 12),
+                              Expanded(child: sensitiveAndHours),
+                            ],
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            analysisField,
+                            const SizedBox(height: 12),
+                            sensitiveAndHours,
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    _CheckToggleCard(
+                      key: const Key('content-unclassified-risk-check'),
+                      width: double.infinity,
+                      value: item.unclassifiedRiskFlag,
+                      label: t('content.field.unclassifiedRisk'),
+                      onChanged: (checked) {
+                        notifier.updateContent(
+                          item.id,
+                          ContentUpdatePatch(unclassifiedRiskFlag: checked),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 18),
 
-        // 2. HASH APPROVAL PANEL & 6 MANDATORY PRE-SEND CHECKS
+        // 2. PRE-PUBLISH REVIEW PANEL & 6 MANDATORY PRE-SEND CHECKS
         VyronSurfacePanel(
           key: const Key('content-hash-panel'),
           child: Column(
@@ -1764,75 +1848,36 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                     bottom: BorderSide(color: palette.panelBorder),
                   ),
                 ),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.start,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.lock_outline_rounded,
-                                size: 17,
-                                color: VyronColors.electricCobalt,
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  t('content.hashPanel.title'),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            t('content.hashPanel.subtitle'),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: palette.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    Row(
                       children: [
-                        Text(
-                          t('content.hashPanel.currentManifest'),
-                          style: TextStyle(
-                            fontFamily: VyronTypography.mono,
-                            fontSize: 11,
-                            color: palette.textMuted,
-                          ),
+                        const Icon(
+                          Icons.lock_outline_rounded,
+                          size: 17,
+                          color: VyronColors.electricCobalt,
                         ),
-                        Text(
-                          '${preSendEval.recalculatedHash.substring(0, 16)}...',
-                          key: const Key('content-current-hash'),
-                          style: const TextStyle(
-                            fontFamily: VyronTypography.mono,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            t('content.hashPanel.title'),
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      t('content.hashPanel.subtitle'),
+                      style: TextStyle(fontSize: 12, color: palette.textMuted),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 14),
 
-              // Summary row: linked auth vs gate result (hairline separated, unboxed)
+              // Plain summary row: release state vs send readiness
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 560;
@@ -1848,29 +1893,25 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      if (auth != null) ...[
-                        Text(
-                          t('content.hashPanel.hashPrefix', {
-                            'hash': auth.authorizedHash.substring(0, 16),
-                          }),
-                          style: const TextStyle(
-                            fontFamily: VyronTypography.mono,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
+                      if (auth != null)
                         Text(
                           t('content.hashPanel.byActorExpires', {
                             'actor': localizeActor(auth.actor, lang),
                             'date': formatDateTimeForLang(auth.expiresAt, lang),
                           }),
                           style: TextStyle(
-                            fontFamily: VyronTypography.mono,
-                            fontSize: 11,
-                            color: palette.textMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: hashAuthOk
+                                ? (isDark
+                                      ? VyronColors.emeraldDarkText
+                                      : VyronColors.emeraldLightText)
+                                : (isDark
+                                      ? VyronColors.amberDarkText
+                                      : VyronColors.amberLightText),
                           ),
-                        ),
-                      ] else
+                        )
+                      else
                         Text(
                           t('content.hashPanel.noActiveAuth'),
                           style: TextStyle(
@@ -1978,7 +2019,7 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
               ),
               const SizedBox(height: 4),
 
-              // 6 Mandatory Pre-Send Checks (hairline rows)
+              // 6 Mandatory Pre-Send Checks (humanized plain labels)
               for (var idx = 0; idx < preSendEval.checks.length; idx++) ...[
                 () {
                   final chk = preSendEval.checks[idx];
@@ -2034,19 +2075,11 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
               ],
               const SizedBox(height: 10),
 
-              // Hash Actions
+              // Primary Review Actions
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    key: const Key('content-revalidate-btn'),
-                    onPressed: () {
-                      notifier.revalidateContentEvidence(item.id);
-                    },
-                    icon: const Icon(Icons.refresh_rounded, size: 15),
-                    label: Text(t('content.action.revalidate')),
-                  ),
                   ElevatedButton.icon(
                     key: const Key('content-authorize-btn'),
                     onPressed: () => _openAuthorizeHashModal(
@@ -2057,6 +2090,14 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                     ),
                     icon: const Icon(Icons.lock_outline_rounded, size: 15),
                     label: Text(t('content.action.authorize')),
+                  ),
+                  OutlinedButton.icon(
+                    key: const Key('content-revalidate-btn'),
+                    onPressed: () {
+                      notifier.revalidateContentEvidence(item.id);
+                    },
+                    icon: const Icon(Icons.refresh_rounded, size: 15),
+                    label: Text(t('content.action.revalidate')),
                   ),
                   if (auth != null && auth.revoked != true)
                     OutlinedButton(
@@ -2096,6 +2137,51 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
                     label: Text(t('content.action.reject')),
                   ),
                 ],
+              ),
+              const SizedBox(height: 14),
+
+              // Technical Hash Code Disclosure (hidden from primary view)
+              VyronDisclosureSection(
+                key: const Key('content-technical-details-disclosure'),
+                title: t('content.technicalDetailsTitle'),
+                subtitle: t('content.technicalDetailsSubtitle'),
+                leadingIcon: Icons.fingerprint_rounded,
+                initiallyExpanded: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('content.hashPanel.currentManifest'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${preSendEval.recalculatedHash.substring(0, 16)}...',
+                      key: const Key('content-current-hash'),
+                      style: const TextStyle(
+                        fontFamily: VyronTypography.mono,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (auth != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        t('content.hashPanel.hashPrefix', {
+                          'hash': auth.authorizedHash.substring(0, 16),
+                        }),
+                        style: TextStyle(
+                          fontFamily: VyronTypography.mono,
+                          fontSize: 11,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -2204,46 +2290,24 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
 
-        // 3. Dossier + Metrics & Version History
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 680;
-            final dossierPanel = _buildDossierAndMetricsPanel(
-              context,
-              item: item,
-              localizedActive: localizedActive,
-              lang: lang,
-              palette: palette,
-              t: t,
-            );
-            final versionsPanel = _buildVersionHistoryPanel(
-              context,
-              localizedActive: localizedActive,
-              lang: lang,
-              palette: palette,
-              t: t,
-            );
-            if (wide) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: dossierPanel),
-                  const SizedBox(width: 18),
-                  Expanded(child: versionsPanel),
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                dossierPanel,
-                const SizedBox(height: 18),
-                versionsPanel,
-              ],
-            );
-          },
+        // 3. Secondary Disclosures: Sources/Results & Saved Versions
+        _buildDossierAndMetricsPanel(
+          context,
+          item: item,
+          localizedActive: localizedActive,
+          lang: lang,
+          palette: palette,
+          t: t,
+        ),
+        const SizedBox(height: 12),
+        _buildVersionHistoryPanel(
+          context,
+          localizedActive: localizedActive,
+          lang: lang,
+          palette: palette,
+          t: t,
         ),
       ],
     );
@@ -2260,15 +2324,14 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final metrics = item.metrics;
 
-    return VyronSurfacePanel(
+    return VyronDisclosureSection(
+      title: t('content.dossierTitle'),
+      badge: '${localizedActive.dossier.length}',
+      leadingIcon: Icons.fact_check_outlined,
+      initiallyExpanded: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            t('content.dossierTitle'),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
           if (localizedActive.dossier.isEmpty)
             Text(
               t('content.dossierEmpty'),
@@ -2412,15 +2475,13 @@ class _ContentScreenState extends ConsumerState<ContentScreen> {
     required String Function(String, [Map<String, String>?]) t,
   }) {
     final versions = localizedActive.versions;
-    return VyronSurfacePanel(
+    return VyronDisclosureSection(
+      title: t('content.versionsTitle', {'count': '${versions.length}'}),
+      leadingIcon: Icons.history_rounded,
+      initiallyExpanded: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            t('content.versionsTitle', {'count': '${versions.length}'}),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
           for (var i = 0; i < versions.length; i++) ...[
             () {
               final v = versions[i];

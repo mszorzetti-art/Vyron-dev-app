@@ -10,9 +10,9 @@ import 'package:vyron/domain/models/vyron_enums.dart';
 
 void main() {
   group('Lote 2 — Internacionalização (PT-BR / EN-US) e Formatadores', () {
-    test('dicionários PT-BR e EN-US possuem 996 chaves com 100% de paridade e placeholders idênticos', () {
-      expect(ptBR.length, 996);
-      expect(enUS.length, 996);
+    test('dicionários PT-BR e EN-US possuem 1012 chaves com 100% de paridade e placeholders idênticos', () {
+      expect(ptBR.length, 1012);
+      expect(enUS.length, 1012);
 
       final parity = validateDictionaryParity();
       expect(parity.missingInEn, isEmpty);

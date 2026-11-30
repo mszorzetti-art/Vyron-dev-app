@@ -546,7 +546,7 @@ void main() {
             );
         await tester.pumpAndSettle();
 
-        expect(find.text('Financeiro & Conciliação'), findsOneWidget);
+        expect(find.text('Finanças'), findsWidgets);
         expect(tester.takeException(), isNull);
       },
     );

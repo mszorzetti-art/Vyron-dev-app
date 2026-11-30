@@ -85,7 +85,7 @@ void main() {
 
         await tester.tap(find.byKey(const Key('vyron-nav-finance')));
         await tester.pumpAndSettle();
-        expect(find.text('Financeiro & Conciliação'), findsOneWidget);
+        expect(find.text('Finanças'), findsWidgets);
 
         await tester.tap(find.byKey(const Key('vyron-sidebar-lock-btn')));
         await tester.pumpAndSettle();
@@ -96,7 +96,7 @@ void main() {
         );
 
         await _submitPasswordAndSettle(tester, 'vyron2026');
-        expect(find.text('Financeiro & Conciliação'), findsOneWidget);
+        expect(find.text('Finanças'), findsWidgets);
       },
     );
 

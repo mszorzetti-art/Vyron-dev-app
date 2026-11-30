@@ -10,12 +10,24 @@ import '../../core/routing/vyron_router.dart';
 import '../../core/theme/vyron_colors.dart';
 import '../../core/widgets/vyron_ui.dart';
 import '../../domain/charts/chart_series.dart';
+import '../../domain/intelligence/overview_intelligence.dart';
+import '../../domain/intelligence/product_intelligence.dart';
 import '../../domain/models/brand_product_models.dart';
 import '../../domain/models/vyron_enums.dart';
 import '../../domain/rules/vyron_rules.dart';
 import '../charts/vyron_charts.dart';
 
 enum _ProductsViewMode { byCurrency, catalog }
+
+VyronMetricTone _metricToneFromIntel(VyronIntelligenceTone tone) {
+  return switch (tone) {
+    VyronIntelligenceTone.cobalt => VyronMetricTone.cobalt,
+    VyronIntelligenceTone.emerald => VyronMetricTone.emerald,
+    VyronIntelligenceTone.amber => VyronMetricTone.amber,
+    VyronIntelligenceTone.crimson => VyronMetricTone.crimson,
+    VyronIntelligenceTone.neutral => VyronMetricTone.neutral,
+  };
+}
 
 class ProductsScreen extends ConsumerStatefulWidget {
   const ProductsScreen({super.key, this.productId});
@@ -168,6 +180,118 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         .map((p) => localizeProduct(p, lang))
         .toList();
 
+    final chartWidget = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final controls = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Semantics(
+                  label: t('products.chart.currencyAria'),
+                  child: VyronSegmentedControl<CurrencyCode>(
+                    options: const [
+                      VyronSegmentOption(value: CurrencyCode.brl, label: 'BRL'),
+                      VyronSegmentOption(value: CurrencyCode.usd, label: 'USD'),
+                      VyronSegmentOption(value: CurrencyCode.eur, label: 'EUR'),
+                    ],
+                    value: _chartCurrency,
+                    onChanged: (c) => setState(() {
+                      _chartCurrency = c;
+                      _selectedChartProductId = null;
+                    }),
+                  ),
+                ),
+                Semantics(
+                  label: t('products.chart.metricAria'),
+                  child: VyronSegmentedControl<ProductChartMetric>(
+                    options: [
+                      VyronSegmentOption(
+                        value: ProductChartMetric.opportunityScore,
+                        label: t('products.chart.metricScore'),
+                      ),
+                      VyronSegmentOption(
+                        value: ProductChartMetric.epcValue,
+                        label: t('products.chart.metricEpc'),
+                      ),
+                      VyronSegmentOption(
+                        value: ProductChartMetric.commissionRatePct,
+                        label: t('products.chart.metricCommission'),
+                      ),
+                      VyronSegmentOption(
+                        value: ProductChartMetric.demandTrendPct,
+                        label: t('products.chart.metricTrend'),
+                      ),
+                    ],
+                    value: _chartMetric,
+                    onChanged: (m) => setState(() => _chartMetric = m),
+                  ),
+                ),
+              ],
+            );
+
+            if (constraints.maxWidth >= 980) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      t('products.chart.subtitle'),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: palette.textMuted),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(child: controls),
+                ],
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  t('products.chart.subtitle'),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: palette.textMuted),
+                ),
+                const SizedBox(height: 10),
+                controls,
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        VyronInteractiveComparisonChart(
+          language: lang,
+          items: chartBars,
+          selectedId: _selectedChartProductId,
+          onSelect: (bar) => setState(() {
+            _selectedChartProductId = bar?.id;
+          }),
+        ),
+        if (selectedChartProd != null) ...[
+          const SizedBox(height: 12),
+          _ProductChartDrilldown(
+            product: selectedChartProd,
+            linkedContentsCount: domain.contents
+                .where((c) => c.productId == selectedChartProd!.id)
+                .length,
+            language: lang,
+            onClose: () => setState(() => _selectedChartProductId = null),
+            onOpenDossier: () => navigateToVyronModule(
+              ref,
+              NavModule.products,
+              productId: selectedChartProd!.id,
+              setProductId: true,
+            ),
+          ),
+        ],
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -190,15 +314,36 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
-        // View mode + Status filter + Search
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Semantics(
+        // Search + Status Filter + View Mode
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 760;
+            final searchField = TextField(
+              key: const Key('products-search-input'),
+              onChanged: (v) => setState(() => _search = v),
+              decoration: InputDecoration(
+                hintText: t('products.searchPlaceholder'),
+                prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                isDense: true,
+              ),
+            );
+            final statusField = VyronDropdownField<String>(
+              value: _statusFilter,
+              items: [
+                DropdownMenuItem(value: 'all', child: Text(t('common.all'))),
+                for (final st in ProductStatus.values)
+                  DropdownMenuItem(
+                    value: st.wire,
+                    child: Text(labelProductStatus(st, lang)),
+                  ),
+              ],
+              onChanged: (v) {
+                if (v != null) setState(() => _statusFilter = v);
+              },
+            );
+            final modeControl = Semantics(
               label: t('products.viewModeAria'),
               child: VyronSegmentedControl<_ProductsViewMode>(
                 options: [
@@ -214,162 +359,46 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 value: _viewMode,
                 onChanged: (m) => setState(() => _viewMode = m),
               ),
-            ),
-            SizedBox(
-              width: 190,
-              child: VyronDropdownField<String>(
-                value: _statusFilter,
-                items: [
-                  DropdownMenuItem(value: 'all', child: Text(t('common.all'))),
-                  for (final st in ProductStatus.values)
-                    DropdownMenuItem(
-                      value: st.wire,
-                      child: Text(labelProductStatus(st, lang)),
+            );
+
+            if (isWide) {
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 240,
+                      maxWidth: 320,
                     ),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => _statusFilter = v);
-                },
-              ),
-            ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 220, maxWidth: 320),
-              child: TextField(
-                key: const Key('products-search-input'),
-                onChanged: (v) => setState(() => _search = v),
-                decoration: InputDecoration(
-                  hintText: t('products.searchPlaceholder'),
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                  isDense: true,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Interactive Native Currency Chart
-        VyronSurfacePanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final controls = Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      Semantics(
-                        label: t('products.chart.currencyAria'),
-                        child: VyronSegmentedControl<CurrencyCode>(
-                          options: const [
-                            VyronSegmentOption(
-                              value: CurrencyCode.brl,
-                              label: 'BRL',
-                            ),
-                            VyronSegmentOption(
-                              value: CurrencyCode.usd,
-                              label: 'USD',
-                            ),
-                            VyronSegmentOption(
-                              value: CurrencyCode.eur,
-                              label: 'EUR',
-                            ),
-                          ],
-                          value: _chartCurrency,
-                          onChanged: (c) => setState(() {
-                            _chartCurrency = c;
-                            _selectedChartProductId = null;
-                          }),
-                        ),
-                      ),
-                      Semantics(
-                        label: t('products.chart.metricAria'),
-                        child: VyronSegmentedControl<ProductChartMetric>(
-                          options: [
-                            VyronSegmentOption(
-                              value: ProductChartMetric.opportunityScore,
-                              label: t('products.chart.metricScore'),
-                            ),
-                            VyronSegmentOption(
-                              value: ProductChartMetric.epcValue,
-                              label: t('products.chart.metricEpc'),
-                            ),
-                            VyronSegmentOption(
-                              value: ProductChartMetric.commissionRatePct,
-                              label: t('products.chart.metricCommission'),
-                            ),
-                            VyronSegmentOption(
-                              value: ProductChartMetric.demandTrendPct,
-                              label: t('products.chart.metricTrend'),
-                            ),
-                          ],
-                          value: _chartMetric,
-                          onChanged: (m) => setState(() => _chartMetric = m),
-                        ),
-                      ),
-                    ],
-                  );
-
-                  if (constraints.maxWidth >= 1040) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: VyronSectionTitle(
-                            title: t('products.chart.title'),
-                            subtitle: t('products.chart.subtitle'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(child: controls),
-                      ],
-                    );
-                  }
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      VyronSectionTitle(
-                        title: t('products.chart.title'),
-                        subtitle: t('products.chart.subtitle'),
-                      ),
-                      const SizedBox(height: 10),
-                      controls,
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 14),
-              VyronInteractiveComparisonChart(
-                language: lang,
-                items: chartBars,
-                selectedId: _selectedChartProductId,
-                onSelect: (bar) => setState(() {
-                  _selectedChartProductId = bar?.id;
-                }),
-              ),
-              if (selectedChartProd != null) ...[
-                const SizedBox(height: 12),
-                _ProductChartDrilldown(
-                  product: selectedChartProd,
-                  linkedContentsCount: domain.contents
-                      .where((c) => c.productId == selectedChartProd!.id)
-                      .length,
-                  language: lang,
-                  onClose: () => setState(() => _selectedChartProductId = null),
-                  onOpenDossier: () => navigateToVyronModule(
-                    ref,
-                    NavModule.products,
-                    productId: selectedChartProd!.id,
-                    setProductId: true,
+                    child: searchField,
                   ),
+                  SizedBox(width: 180, child: statusField),
+                  modeControl,
+                ],
+              );
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                searchField,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(width: 165, child: statusField),
+                    modeControl,
+                  ],
                 ),
               ],
-            ],
-          ),
+            );
+          },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         // Side-by-side compare panel (2 to 3 products)
         if (compareProducts.length >= 2) ...[
@@ -480,10 +509,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
         ],
 
-        // Catalog listings
+        // Catalog listings FIRST (OLHOU -> ENTENDEU -> USOU)
         if (filteredProducts.isEmpty)
           VyronEmptyState(
             title: t('products.emptyTitle'),
@@ -522,7 +551,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
           ]
         else
           VyronSurfacePanel(
@@ -541,6 +570,19 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               ),
             ),
           ),
+
+        const SizedBox(height: 4),
+
+        // Comparison Chart cleanly placed in Progressive Disclosure (expanded on wide desktop)
+        VyronDisclosureSection(
+          title: t('products.chart.title', {'currency': _chartCurrency.wire}),
+          subtitle: t('products.comparisonSectionSubtitle'),
+          badge: _chartCurrency.wire,
+          badgeTone: VyronMetricTone.cobalt,
+          leadingIcon: Icons.bar_chart_rounded,
+          initiallyExpanded: MediaQuery.sizeOf(context).width >= 960,
+          child: chartWidget,
+        ),
       ],
     );
   }
@@ -669,8 +711,8 @@ class _ProductChartDrilldown extends StatelessWidget {
                         ),
                         Text(
                           product.epcValue != null
-                              ? 'EPC: ${formatCurrencyForLang(product.epcValue!, product.currency, language)}'
-                              : 'EPC: ${t('products.notInformed')}',
+                              ? '${t('products.chart.metricEpc')}: ${formatCurrencyForLang(product.epcValue!, product.currency, language)}'
+                              : '${t('products.chart.metricEpc')}: ${t('products.notInformed')}',
                           style: TextStyle(
                             fontFamily: VyronTypography.mono,
                             fontSize: 11.5,
@@ -763,17 +805,15 @@ class _ProductsCatalogList extends StatelessWidget {
               constraints: BoxConstraints(minWidth: constraints.maxWidth),
               child: DataTable(
                 headingRowHeight: 36,
-                dataRowMinHeight: 54,
-                dataRowMaxHeight: 88,
+                dataRowMinHeight: 56,
+                dataRowMaxHeight: 92,
                 columnSpacing: 14,
                 horizontalMargin: 8,
                 columns: [
                   DataColumn(label: Text(t('products.table.compareShort'))),
                   DataColumn(label: Text(t('products.table.productCatalog'))),
                   DataColumn(label: Text(t('products.table.brands'))),
-                  DataColumn(
-                    label: Text(t('products.table.qualityCompliance')),
-                  ),
+                  DataColumn(label: Text(t('products.summary.title'))),
                   DataColumn(
                     numeric: true,
                     label: Text(
@@ -782,215 +822,197 @@ class _ProductsCatalogList extends StatelessWidget {
                   ),
                   DataColumn(label: Text(t('products.table.commEpc'))),
                   DataColumn(label: Text(t('products.table.cookie'))),
-                  DataColumn(
-                    numeric: true,
-                    label: Text(t('products.table.score')),
-                  ),
                   DataColumn(label: Text(t('products.table.state'))),
                   DataColumn(label: Text(t('products.table.action'))),
                 ],
                 rows: [
                   for (final p in products)
-                    DataRow(
-                      cells: [
-                        DataCell(
-                          Checkbox(
-                            key: Key('product-compare-${p.id}'),
-                            value: compareIds.contains(p.id),
-                            onChanged: (_) => onToggleCompare(p.id),
+                    () {
+                      final plain = evaluateProductPlainSummary(
+                        p,
+                        language: language,
+                      );
+                      final verdictTone = _metricToneFromIntel(plain.tone);
+                      return DataRow(
+                        cells: [
+                          DataCell(
+                            Checkbox(
+                              key: Key('product-compare-${p.id}'),
+                              value: compareIds.contains(p.id),
+                              onChanged: (_) => onToggleCompare(p.id),
+                            ),
                           ),
-                        ),
-                        DataCell(
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 210),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                          DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 220),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    p.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 2,
+                                    children: [
+                                      Text(
+                                        '${p.platform} · ${p.category}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: palette.textMuted,
+                                        ),
+                                      ),
+                                      if (p.isTest)
+                                        VyronToneBadge(
+                                          label: t('products.table.testTag'),
+                                          tone: VyronMetricTone.amber,
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 140),
+                              child: Text(
+                                _brandLabel(p),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 2,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            VyronToneBadge(
+                              label: plain.verdictLabel,
+                              tone: verdictTone,
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              p.price != null
+                                  ? formatCurrencyForLang(
+                                      p.price!,
+                                      p.currency,
+                                      language,
+                                    )
+                                  : t('common.na'),
+                              style: const TextStyle(
+                                fontFamily: VyronTypography.mono,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  p.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  p.commissionRatePct != null
+                                      ? formatPercentForLang(
+                                          p.commissionRatePct!,
+                                          language,
+                                          1,
+                                        )
+                                      : (p.cpaValue != null
+                                            ? formatCurrencyForLang(
+                                                p.cpaValue!,
+                                                p.currency,
+                                                language,
+                                              )
+                                            : t('common.na')),
                                   style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12.5,
+                                    fontFamily: VyronTypography.mono,
+                                    fontSize: 11.5,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 2,
-                                  children: [
-                                    Text(
-                                      '${p.platform} · ${p.externalId}',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: palette.textMuted,
-                                      ),
-                                    ),
-                                    if (p.isTest)
-                                      VyronToneBadge(
-                                        label: t('products.table.testTag'),
-                                        tone: VyronMetricTone.amber,
-                                      ),
-                                  ],
+                                Text(
+                                  p.epcValue != null
+                                      ? '${formatCurrencyForLang(p.epcValue!, p.currency, language)} / cliq.'
+                                      : t('products.notInformed'),
+                                  style: TextStyle(
+                                    fontFamily: VyronTypography.mono,
+                                    fontSize: 11,
+                                    color: p.epcValue == null
+                                        ? (isDark
+                                              ? VyronColors.amberDarkText
+                                              : VyronColors.amberLightText)
+                                        : palette.textMuted,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        DataCell(
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 140),
-                            child: Text(
-                              _brandLabel(p),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 2,
+                          DataCell(
+                            Text(
+                              p.cookieWindowDays != null
+                                  ? t('common.daysShort', {
+                                      'days': '${p.cookieWindowDays}',
+                                    })
+                                  : t('common.na'),
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontFamily: VyronTypography.mono,
+                                fontSize: 12,
                                 color: palette.textMuted,
                               ),
                             ),
                           ),
-                        ),
-                        DataCell(
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              VyronToneBadge(
-                                label: labelProductGradeBadge(
-                                  p.qualityGrade,
-                                  language,
-                                ),
-                                tone: p.qualityGrade == ProductQualityGrade.a
-                                    ? VyronMetricTone.emerald
-                                    : p.qualityGrade == ProductQualityGrade.c
-                                    ? VyronMetricTone.crimson
-                                    : VyronMetricTone.neutral,
-                              ),
-                              VyronStatusLabel(
-                                status: labelComplianceState(
-                                  p.complianceState,
-                                  language,
-                                ),
-                                statusKey: p.complianceState.wire,
-                              ),
-                            ],
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            p.price != null
-                                ? formatCurrencyForLang(
-                                    p.price!,
-                                    p.currency,
-                                    language,
-                                  )
-                                : t('common.na'),
-                            style: const TextStyle(
-                              fontFamily: VyronTypography.mono,
-                              fontSize: 12,
+                          DataCell(
+                            VyronStatusLabel(
+                              status: labelProductStatus(p.status, language),
+                              statusKey: p.status.wire,
                             ),
                           ),
-                        ),
-                        DataCell(
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                p.commissionRatePct != null
-                                    ? formatPercentForLang(
-                                        p.commissionRatePct!,
-                                        language,
-                                        1,
-                                      )
-                                    : (p.cpaValue != null
-                                          ? 'CPA ${formatCurrencyForLang(p.cpaValue!, p.currency, language)}'
-                                          : t('common.na')),
-                                style: const TextStyle(
-                                  fontFamily: VyronTypography.mono,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                              Text(
-                                p.epcValue != null
-                                    ? 'EPC ${formatCurrencyForLang(p.epcValue!, p.currency, language)}'
-                                    : 'EPC ${t('products.notInformed')}',
-                                style: TextStyle(
-                                  fontFamily: VyronTypography.mono,
-                                  fontSize: 11,
-                                  color: p.epcValue == null
-                                      ? (isDark
-                                            ? VyronColors.amberDarkText
-                                            : VyronColors.amberLightText)
-                                      : palette.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            p.cookieWindowDays != null
-                                ? t('common.daysShort', {
-                                    'days': '${p.cookieWindowDays}',
-                                  })
-                                : t('common.na'),
-                            style: TextStyle(
-                              fontFamily: VyronTypography.mono,
-                              fontSize: 12,
-                              color: palette.textMuted,
+                          DataCell(
+                            OutlinedButton(
+                              key: Key('product-analyze-${p.id}'),
+                              onPressed: () => onAnalyze(p),
+                              child: Text(t('products.table.analyze')),
                             ),
                           ),
-                        ),
-                        DataCell(
-                          Text(
-                            p.opportunityScore != null
-                                ? '${p.opportunityScore}/100'
-                                : t('common.na'),
-                            style: TextStyle(
-                              fontFamily: VyronTypography.mono,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: p.opportunityScore != null
-                                  ? palette.cobaltText
-                                  : (isDark
-                                        ? VyronColors.amberDarkText
-                                        : VyronColors.amberLightText),
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          VyronStatusLabel(
-                            status: labelProductStatus(p.status, language),
-                            statusKey: p.status.wire,
-                          ),
-                        ),
-                        DataCell(
-                          OutlinedButton(
-                            key: Key('product-analyze-${p.id}'),
-                            onPressed: () => onAnalyze(p),
-                            child: Text(t('products.table.analyze')),
-                          ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      );
+                    }(),
                 ],
               ),
             ),
           );
         }
 
-        // Mobile row layout (< 860px)
+        // Mobile clean decision card layout (< 860px)
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (var idx = 0; idx < products.length; idx++) ...[
               () {
                 final p = products[idx];
+                final plain = evaluateProductPlainSummary(p, language: language);
+                final verdictTone = _metricToneFromIntel(plain.tone);
+                final payoutLabel = p.commissionRatePct != null
+                    ? formatPercentForLang(p.commissionRatePct!, language, 1)
+                    : (p.cpaValue != null
+                          ? formatCurrencyForLang(
+                              p.cpaValue!,
+                              p.currency,
+                              language,
+                            )
+                          : t('products.notInformed'));
+
                 return VyronSectionDividerRow(
                   showTopBorder: idx > 0,
                   padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1018,63 +1040,53 @@ class _ProductsCatalogList extends StatelessWidget {
                                   p.name,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 13.5,
+                                    fontSize: 14,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '${p.platform} · ${p.externalId} · ${_brandLabel(p)}',
+                                  '${p.platform} · ${_brandLabel(p)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: 12,
                                     color: palette.textMuted,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          Text(
-                            p.opportunityScore != null
-                                ? '${p.opportunityScore}/100'
-                                : t('common.na'),
-                            style: TextStyle(
-                              fontFamily: VyronTypography.mono,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: p.opportunityScore != null
-                                  ? palette.cobaltText
-                                  : (isDark
-                                        ? VyronColors.amberDarkText
-                                        : VyronColors.amberLightText),
-                            ),
+                          const SizedBox(width: 8),
+                          VyronToneBadge(
+                            key: Key('product-summary-verdict-${p.id}'),
+                            label: plain.verdictLabel,
+                            tone: verdictTone,
                           ),
                         ],
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        plain.headline,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: palette.textPrimary,
+                          height: 1.35,
+                        ),
+                      ),
                       const SizedBox(height: 8),
                       Wrap(
-                        spacing: 8,
+                        spacing: 10,
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
+                          VyronStatusLabel(
+                            status: labelProductStatus(p.status, language),
+                            statusKey: p.status.wire,
+                          ),
                           if (p.isTest)
                             VyronToneBadge(
                               label: t('products.table.testTag'),
                               tone: VyronMetricTone.amber,
                             ),
-                          VyronToneBadge(
-                            label: labelProductGradeBadge(
-                              p.qualityGrade,
-                              language,
-                            ),
-                            tone: p.qualityGrade == ProductQualityGrade.a
-                                ? VyronMetricTone.emerald
-                                : p.qualityGrade == ProductQualityGrade.c
-                                ? VyronMetricTone.crimson
-                                : VyronMetricTone.neutral,
-                          ),
-                          VyronStatusLabel(
-                            status: labelProductStatus(p.status, language),
-                            statusKey: p.status.wire,
-                          ),
                           Text(
                             p.price != null
                                 ? formatCurrencyForLang(
@@ -1082,26 +1094,32 @@ class _ProductsCatalogList extends StatelessWidget {
                                     p.currency,
                                     language,
                                   )
-                                : t('common.na'),
+                                : t('products.notInformed'),
                             style: const TextStyle(
                               fontFamily: VyronTypography.mono,
-                              fontSize: 11.5,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
-                            p.epcValue != null
-                                ? 'EPC ${formatCurrencyForLang(p.epcValue!, p.currency, language)}'
-                                : 'EPC ${t('products.notInformed')}',
+                            '· $payoutLabel',
                             style: TextStyle(
                               fontFamily: VyronTypography.mono,
-                              fontSize: 11.5,
-                              color: p.epcValue == null
-                                  ? (isDark
-                                        ? VyronColors.amberDarkText
-                                        : VyronColors.amberLightText)
-                                  : palette.textMuted,
+                              fontSize: 12,
+                              color: palette.textMuted,
                             ),
                           ),
+                          if (p.epcValue == null)
+                            Text(
+                              t('products.notInformed'),
+                              style: TextStyle(
+                                fontFamily: VyronTypography.mono,
+                                fontSize: 11.5,
+                                color: isDark
+                                    ? VyronColors.amberDarkText
+                                    : VyronColors.amberLightText,
+                              ),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -1173,6 +1191,8 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
 
     final product = localizeProduct(rawProd, lang);
     final scoreInfo = scoreProductV61(product, language: lang);
+    final plain = evaluateProductPlainSummary(product, language: lang);
+    final verdictTone = _metricToneFromIntel(plain.tone);
     final linkedContents = domain.contents
         .where((c) => c.productId == product.id)
         .toList();
@@ -1200,6 +1220,17 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
             fallbackChannels.any((c) => c.id == _selectedChannelId))
         ? _selectedChannelId!
         : (fallbackChannels.isNotEmpty ? fallbackChannels.first.id : '');
+
+    final stripeColor = switch (verdictTone) {
+      VyronMetricTone.emerald =>
+        isDark ? VyronColors.emeraldDarkText : VyronColors.emeraldLightText,
+      VyronMetricTone.amber =>
+        isDark ? VyronColors.amberDarkText : VyronColors.amberLightText,
+      VyronMetricTone.crimson =>
+        isDark ? VyronColors.crimsonDarkText : VyronColors.crimsonLightText,
+      VyronMetricTone.cobalt => VyronColors.electricCobalt,
+      VyronMetricTone.neutral => palette.textMuted,
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1298,29 +1329,238 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
         ),
         const SizedBox(height: 16),
 
-        // 5 KPI Cards
+        // 1. Plain-Language Human Conclusion Card ("Vale a pena?")
+        Container(
+          key: const Key('product-plain-summary-card'),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: palette.panelBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 4,
+                child: ColoredBox(color: stripeColor),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 18, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          t('products.summary.title'),
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(color: palette.textMuted),
+                        ),
+                        VyronToneBadge(
+                          label: plain.verdictLabel,
+                          tone: verdictTone,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      plain.headline,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      plain.explanation,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: palette.textMuted,
+                        height: 1.45,
+                      ),
+                    ),
+                    if (plain.positives.isNotEmpty ||
+                        plain.cautions.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      LayoutBuilder(
+                        builder: (context, cons) {
+                          final wide = cons.maxWidth >= 620;
+                          final posBlock = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('products.summary.positivesTitle'),
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 6),
+                              if (plain.positives.isEmpty)
+                                Text(
+                                  t('products.summary.noPositives'),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: palette.textMuted,
+                                  ),
+                                )
+                              else
+                                for (final item in plain.positives)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 5),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle_outline_rounded,
+                                          size: 15,
+                                          color: isDark
+                                              ? VyronColors.emeraldDarkText
+                                              : VyronColors.emeraldLightText,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            item,
+                                            style: const TextStyle(
+                                              fontSize: 12.5,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                            ],
+                          );
+
+                          final cautionBlock = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('products.summary.cautionsTitle'),
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 6),
+                              for (final item in plain.cautions)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 5),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.warning_amber_rounded,
+                                        size: 15,
+                                        color: isDark
+                                            ? VyronColors.amberDarkText
+                                            : VyronColors.amberLightText,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          item,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          );
+
+                          if (wide && plain.cautions.isNotEmpty) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: posBlock),
+                                const SizedBox(width: 16),
+                                Expanded(child: cautionBlock),
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              posBlock,
+                              if (plain.cautions.isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                cautionBlock,
+                              ],
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.background,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: palette.panelBorder),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 15,
+                            color: palette.cobaltText,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '${t('products.summary.nextStepTitle')}: ',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: palette.textPrimary,
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: plain.nextStepHint,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: palette.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // 2. Clean 4 Essential Number Blocks
         LayoutBuilder(
           builder: (context, constraints) {
             final w = constraints.maxWidth;
-            final cols = w >= 1120 ? 5 : (w >= 620 ? 2 : 1);
+            final cols = w >= 920 ? 4 : (w >= 540 ? 2 : 1);
             final tileW = (w - (cols - 1) * 10) / cols;
             return Wrap(
               spacing: 10,
               runSpacing: 10,
               children: [
-                SizedBox(
-                  width: tileW,
-                  child: VyronMetricBlock(
-                    label: t('products.detail.kpi.score'),
-                    value: scoreInfo.score != null
-                        ? '${scoreInfo.score}/100'
-                        : t('common.na'),
-                    helper: scoreInfo.explanation,
-                    tone: scoreInfo.score != null
-                        ? VyronMetricTone.cobalt
-                        : VyronMetricTone.amber,
-                  ),
-                ),
                 SizedBox(
                   width: tileW,
                   child: VyronMetricBlock(
@@ -1393,29 +1633,199 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
                 SizedBox(
                   width: tileW,
                   child: VyronMetricBlock(
-                    label: t('products.detail.kpi.qualityCompliance'),
-                    value:
-                        '${labelProductGradeBadge(product.qualityGrade, lang)} · ${labelComplianceState(product.complianceState, lang)}',
+                    label: t('products.detail.kpi.score'),
+                    value: scoreInfo.score != null
+                        ? '${scoreInfo.score}/100'
+                        : t('common.na'),
                     helper: t('products.detail.kpi.linkedContents', {
                       'count': '${linkedContents.length}',
                     }),
+                    tone: scoreInfo.score != null
+                        ? VyronMetricTone.cobalt
+                        : VyronMetricTone.amber,
                   ),
                 ),
               ],
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
-        // Governance Panel: Quality Grade + Compliance + Shared Brands
-        VyronSurfacePanel(
+        // 3. Transform into Content + Why this product is here
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 900;
+
+            final studioPanel = VyronSurfacePanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  VyronSectionTitle(
+                    title: t('products.detail.createContentTitle', {
+                      'brand': primaryBrand?.name ?? product.brandId,
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  if (fallbackChannels.isNotEmpty) ...[
+                    VyronDropdownField<String>(
+                      labelText: t('products.detail.selectChannelAria'),
+                      value: resolvedChannelId,
+                      items: [
+                        for (final ch in fallbackChannels)
+                          DropdownMenuItem(
+                            value: ch.id,
+                            child: Text('${ch.name} (${ch.platform.wire})'),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _selectedChannelId = v);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  VyronDropdownField<ContentFormat>(
+                    labelText: t('products.detail.selectFormatAria'),
+                    value: _contentFormat,
+                    items: [
+                      for (final fmt in ContentFormat.values)
+                        DropdownMenuItem(
+                          value: fmt,
+                          child: Text(labelContentFormat(fmt, lang)),
+                        ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _contentFormat = v);
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    key: const Key('product-generate-content-btn'),
+                    onPressed: resolvedChannelId.isEmpty
+                        ? null
+                        : () {
+                            final created = notifier.generateContentFromProduct(
+                              product.id,
+                              resolvedChannelId,
+                              _contentFormat,
+                            );
+                            navigateToVyronModule(
+                              ref,
+                              NavModule.content,
+                              contentId: created.id,
+                              setContentId: true,
+                              contentSubView: ContentSubView.studio,
+                            );
+                          },
+                    icon: const Icon(Icons.auto_stories_outlined, size: 17),
+                    label: Text(t('products.detail.createContentBtn')),
+                  ),
+                ],
+              ),
+            );
+
+            final evidencePanel = VyronSurfacePanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  VyronSectionTitle(title: t('products.detail.evidenceTitle')),
+                  const SizedBox(height: 10),
+                  if (product.evidence.isEmpty)
+                    Text(
+                      t('products.detail.evidenceEmpty'),
+                      style: TextStyle(fontSize: 12, color: palette.textMuted),
+                    )
+                  else
+                    for (var idx = 0; idx < product.evidence.length; idx++) ...[
+                      () {
+                        final ev = product.evidence[idx];
+                        return VyronSectionDividerRow(
+                          showTopBorder: idx > 0,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      ev.sourceName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    t('products.detail.verifiedAt', {
+                                      'date': formatDateForLang(
+                                        ev.verifiedAt,
+                                        lang,
+                                      ),
+                                    }),
+                                    style: TextStyle(
+                                      fontFamily: VyronTypography.mono,
+                                      fontSize: 10.5,
+                                      color: palette.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                ev.summary,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: palette.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }(),
+                    ],
+                ],
+              ),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 6, child: evidencePanel),
+                  const SizedBox(width: 14),
+                  Expanded(flex: 5, child: studioPanel),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                studioPanel,
+                const SizedBox(height: 14),
+                evidencePanel,
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // 4. Advanced Details & Governance under Progressive Disclosure
+        VyronDisclosureSection(
+          title: t('products.detailsAdvancedTitle'),
+          subtitle: t('products.detailsAdvancedSubtitle'),
+          badge:
+              '${labelProductGradeBadge(product.qualityGrade, lang)} · ${labelComplianceState(product.complianceState, lang)}',
+          leadingIcon: Icons.tune_rounded,
+          initiallyExpanded: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               LayoutBuilder(
                 builder: (context, constraints) {
                   final w = constraints.maxWidth;
-                  final cols = w >= 780 ? 2 : 1;
+                  final cols = w >= 740 ? 2 : 1;
                   final fieldW = (w - (cols - 1) * 14) / cols;
                   return Wrap(
                     spacing: 14,
@@ -1533,7 +1943,7 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
                   );
                 },
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
                 t('products.detail.gov.brandsTitle'),
                 style: Theme.of(context).textTheme.labelLarge
@@ -1541,7 +1951,7 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
               ),
               const SizedBox(height: 3),
               Text(
-                t('products.detail.gov.brandsDesc'),
+                t('brands.detail.sharedCatalogNote'),
                 style: TextStyle(fontSize: 11.5, color: palette.textMuted),
               ),
               const SizedBox(height: 8),
@@ -1572,28 +1982,25 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
 
-        // Evidence + Generate Content Plan
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 900;
-
-            final evidencePanel = VyronSurfacePanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  VyronSectionTitle(title: t('products.detail.evidenceTitle')),
-                  const SizedBox(height: 10),
-                  if (product.evidence.isEmpty)
-                    Text(
-                      t('products.detail.evidenceEmpty'),
-                      style: TextStyle(fontSize: 12, color: palette.textMuted),
-                    )
-                  else
-                    for (var idx = 0; idx < product.evidence.length; idx++) ...[
+        // 5. Decisions History (collapsed by default)
+        VyronDisclosureSection(
+          title: t('products.detail.decisionsTitle'),
+          badge: '${product.decisions.length}',
+          leadingIcon: Icons.history_rounded,
+          initiallyExpanded: false,
+          child: product.decisions.isEmpty
+              ? Text(
+                  t('products.detail.decisionsEmpty'),
+                  style: TextStyle(fontSize: 12, color: palette.textMuted),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var idx = 0; idx < product.decisions.length; idx++) ...[
                       () {
-                        final ev = product.evidence[idx];
+                        final dec = product.decisions[idx];
                         return VyronSectionDividerRow(
                           showTopBorder: idx > 0,
                           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1606,7 +2013,7 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      ev.sourceName,
+                                      '${labelProductStatus(dec.previousStatus, lang)} → ${labelProductStatus(dec.newStatus, lang)}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 12,
@@ -1614,15 +2021,10 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
                                     ),
                                   ),
                                   Text(
-                                    t('products.detail.verifiedAt', {
-                                      'date': formatDateForLang(
-                                        ev.verifiedAt,
-                                        lang,
-                                      ),
-                                    }),
+                                    formatDateTimeForLang(dec.timestamp, lang),
                                     style: TextStyle(
                                       fontFamily: VyronTypography.mono,
-                                      fontSize: 10.5,
+                                      fontSize: 11,
                                       color: palette.textMuted,
                                     ),
                                   ),
@@ -1630,9 +2032,16 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                ev.summary,
+                                dec.justification,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                t('products.detail.byActor', {
+                                  'actor': localizeActor(dec.actor, lang),
+                                }),
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 11,
                                   color: palette.textMuted,
                                 ),
                               ),
@@ -1641,163 +2050,8 @@ class _ProductDetailViewState extends ConsumerState<_ProductDetailView> {
                         );
                       }(),
                     ],
-                ],
-              ),
-            );
-
-            final studioPanel = VyronSurfacePanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  VyronSectionTitle(
-                    title: t('products.detail.createContentTitle', {
-                      'brand': primaryBrand?.name ?? product.brandId,
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  if (fallbackChannels.isNotEmpty) ...[
-                    VyronDropdownField<String>(
-                      labelText: t('products.detail.selectChannelAria'),
-                      value: resolvedChannelId,
-                      items: [
-                        for (final ch in fallbackChannels)
-                          DropdownMenuItem(
-                            value: ch.id,
-                            child: Text('${ch.name} (${ch.platform.wire})'),
-                          ),
-                      ],
-                      onChanged: (v) {
-                        if (v != null) setState(() => _selectedChannelId = v);
-                      },
-                    ),
-                    const SizedBox(height: 12),
                   ],
-                  VyronDropdownField<ContentFormat>(
-                    labelText: t('products.detail.selectFormatAria'),
-                    value: _contentFormat,
-                    items: [
-                      for (final fmt in ContentFormat.values)
-                        DropdownMenuItem(
-                          value: fmt,
-                          child: Text(labelContentFormat(fmt, lang)),
-                        ),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => _contentFormat = v);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  ElevatedButton.icon(
-                    key: const Key('product-generate-content-btn'),
-                    onPressed: resolvedChannelId.isEmpty
-                        ? null
-                        : () {
-                            final created = notifier.generateContentFromProduct(
-                              product.id,
-                              resolvedChannelId,
-                              _contentFormat,
-                            );
-                            navigateToVyronModule(
-                              ref,
-                              NavModule.content,
-                              contentId: created.id,
-                              setContentId: true,
-                              contentSubView: ContentSubView.studio,
-                            );
-                          },
-                    icon: const Icon(Icons.auto_stories_outlined, size: 17),
-                    label: Text(t('products.detail.createContentBtn')),
-                  ),
-                ],
-              ),
-            );
-
-            if (isWide) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 6, child: evidencePanel),
-                  const SizedBox(width: 14),
-                  Expanded(flex: 5, child: studioPanel),
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                evidencePanel,
-                const SizedBox(height: 14),
-                studioPanel,
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: 16),
-
-        // Decisions History
-        VyronSurfacePanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              VyronSectionTitle(title: t('products.detail.decisionsTitle')),
-              const SizedBox(height: 10),
-              if (product.decisions.isEmpty)
-                Text(
-                  t('products.detail.decisionsEmpty'),
-                  style: TextStyle(fontSize: 12, color: palette.textMuted),
-                )
-              else
-                for (var idx = 0; idx < product.decisions.length; idx++) ...[
-                  () {
-                    final dec = product.decisions[idx];
-                    return VyronSectionDividerRow(
-                      showTopBorder: idx > 0,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '${labelProductStatus(dec.previousStatus, lang)} → ${labelProductStatus(dec.newStatus, lang)}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              Text(
-                                formatDateTimeForLang(dec.timestamp, lang),
-                                style: TextStyle(
-                                  fontFamily: VyronTypography.mono,
-                                  fontSize: 11,
-                                  color: palette.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            dec.justification,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            t('products.detail.byActor', {
-                              'actor': localizeActor(dec.actor, lang),
-                            }),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: palette.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }(),
-                ],
-            ],
-          ),
+                ),
         ),
       ],
     );

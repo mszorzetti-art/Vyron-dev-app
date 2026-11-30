@@ -163,13 +163,13 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(VyronPageHeader),
-            matching: find.text('Products & Intelligence'),
+            matching: find.text('Produtos'),
           ),
           findsOneWidget,
         );
-        expect(find.textContaining('Moeda BRL'), findsOneWidget);
-        expect(find.textContaining('Moeda USD'), findsOneWidget);
-        expect(find.textContaining('Moeda EUR'), findsOneWidget);
+        expect(find.textContaining('Produtos em BRL'), findsOneWidget);
+        expect(find.textContaining('Produtos em USD'), findsOneWidget);
+        expect(find.textContaining('Produtos em EUR'), findsOneWidget);
         expect(
           find.textContaining('Produto Seed Pipeline Lote 5'),
           findsNothing,
@@ -238,7 +238,7 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(VyronPageHeader),
-            matching: find.text('Content Studio & Aprovação por Hash'),
+            matching: find.text('Conteúdo'),
           ),
           findsOneWidget,
         );

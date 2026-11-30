@@ -92,20 +92,20 @@ PreSendEvaluation evaluateContentPreSendChecks(
   final check1 = PreSendCheckItem(
     id: PreSendCheckId.hashMatch,
     label: en
-        ? '1. Manifest SHA-256 hash matches authorized version'
-        : '1. Hash SHA-256 do manifesto coincide com versão autorizada',
+        ? '1. Content unchanged since last approval'
+        : '1. Versão conferida e intacta',
     passed: hashMatch,
     detail: auth == null
         ? (en
-              ? 'No authorization linked to this version.'
-              : 'Nenhuma autorização vinculada a esta versão.')
+              ? 'No approval linked to this version yet.'
+              : 'Ainda sem liberação para esta versão.')
         : hashMatch
         ? (en
-              ? 'Hash intact (${recalculatedHash.substring(0, 12)}...).'
-              : 'Hash íntegro (${recalculatedHash.substring(0, 12)}...).')
+              ? 'Version intact (${recalculatedHash.substring(0, 12)}...).'
+              : 'Conteúdo intacto (${recalculatedHash.substring(0, 12)}...).')
         : (en
-              ? 'Mismatch detected: content edited after authorization (zero inheritance).'
-              : 'Divergência detectada: conteúdo alterado após autorização (herança zero).'),
+              ? 'Content was edited after approval — review and approve again.'
+              : 'O texto ou link foi editado depois da aprovação — precisa aprovar de novo.'),
   );
 
   // 2. Authorization active & not expired (and within offer window)
@@ -131,25 +131,25 @@ PreSendEvaluation evaluateContentPreSendChecks(
   final check2 = PreSendCheckItem(
     id: PreSendCheckId.authValid,
     label: en
-        ? '2. Authorization active, not revoked, and within offer window'
-        : '2. Autorização vigente, não revogada e dentro da validade da oferta',
+        ? '2. Approval still valid and within offer window'
+        : '2. Liberação ativa e dentro do prazo da oferta',
     passed: authValid,
     detail: auth == null
         ? (en
-              ? 'Awaiting individual authorization with expiration timestamp.'
-              : 'Aguardando autorização individual com prazo de expiração.')
+              ? 'Waiting for your confirmation with an expiration time.'
+              : 'Aguardando sua confirmação com prazo de validade.')
         : auth.revoked == true
         ? (en
-              ? 'Authorization revoked: ${auth.revokedReason ?? 'No reason recorded'}.'
-              : 'Autorização revogada: ${auth.revokedReason ?? 'Sem motivo registrado'}.')
+              ? 'Approval canceled: ${auth.revokedReason ?? 'No reason recorded'}.'
+              : 'Liberação suspensa: ${auth.revokedReason ?? 'Sem motivo registrado'}.')
         : !notExpired
         ? (en
-              ? 'Authorization expired at $expiresFormatted.'
-              : 'Autorização expirada em $expiresFormatted.')
+              ? 'Approval expired at $expiresFormatted.'
+              : 'A liberação venceu em $expiresFormatted.')
         : !withinOfferWindow
         ? (en
-              ? 'Offer window ($offerDatePrefix) incompatible or expired.'
-              : 'Janela da oferta ($offerDatePrefix) incompatível ou expirada.')
+              ? 'Offer window ($offerDatePrefix) expired or incompatible.'
+              : 'Prazo da oferta ($offerDatePrefix) vencido ou incompatível.')
         : (en
               ? 'Valid until $expiresFormatted.'
               : 'Válida até $expiresFormatted.'),
@@ -173,25 +173,25 @@ PreSendEvaluation evaluateContentPreSendChecks(
   final check3 = PreSendCheckItem(
     id: PreSendCheckId.linkVerified,
     label: en
-        ? '3. Commercial link and destination recently verified'
-        : '3. Link e destino comercial verificados recentemente',
+        ? '3. Product link checked recently'
+        : '3. Link e destino conferidos recentemente',
     passed: linkOk,
     detail: !isCommercial
         ? (en
-              ? 'Purely editorial item with no commercial link.'
-              : 'Peça puramente editorial sem link comercial.')
+              ? 'Editorial post with no product link needed.'
+              : 'Conteúdo informativo sem link de venda.')
         : (item.affiliateLinkUrl.trim().isEmpty ||
               item.verifiedDestinationUrl.trim().isEmpty)
         ? (en
-              ? 'Commercial URL or verified destination missing.'
-              : 'URL comercial ou destino verificado ausente.')
+              ? 'Product link or verified page is missing.'
+              : 'Falta preencher ou confirmar o link de destino.')
         : !linkFresh
         ? (en
-              ? 'Link verification expired (> ${evidenceFreshnessMaxHours}h). Revalidate destination.'
-              : 'Verificação de link expirada (> ${evidenceFreshnessMaxHours}h). Revalide o destino.')
+              ? 'Link check is older than ${evidenceFreshnessMaxHours}h. Check link again.'
+              : 'A conferência do link passou de ${evidenceFreshnessMaxHours}h. Clique em revalidar.')
         : (en
-              ? 'Destination verified (${item.verifiedDestinationUrl}).'
-              : 'Destino verificado (${item.verifiedDestinationUrl}).'),
+              ? 'Link verified (${item.verifiedDestinationUrl}).'
+              : 'Link conferido (${item.verifiedDestinationUrl}).'),
   );
 
   // 4. Commercial conditions, 7-point relevance, 9-point checklist & disclosures
@@ -212,41 +212,41 @@ PreSendEvaluation evaluateContentPreSendChecks(
   final missingDetails = <String>[];
   if (!item.relevanceTestPassed) {
     missingDetails.add(
-      en ? 'relevance check (7 pts)' : 'teste de relevância (7 pts)',
+      en ? 'audience fit check' : 'conferência de relevância',
     );
   }
   if (!item.editorialChecklistPassed) {
     missingDetails.add(
-      en ? 'editorial checklist (9 pts)' : 'checklist editorial (9 pts)',
+      en ? 'quality checklist' : 'revisão de qualidade',
     );
   }
   if (isCommercial && !condFresh) {
     missingDetails.add(
-      en ? 'fresh commercial conditions' : 'condições comerciais recentes',
+      en ? 'fresh store conditions' : 'condições atualizadas da loja',
     );
   }
   if (!affDiscOk) {
-    missingDetails.add(en ? 'affiliate disclosure' : 'divulgação de afiliação');
+    missingDetails.add(en ? 'affiliate notice' : 'aviso de link de afiliado');
   }
   if (!aiDiscOk) {
     missingDetails.add(
-      en ? 'generative AI disclosure' : 'divulgação de IA generativa',
+      en ? 'AI usage notice' : 'aviso de uso de IA',
     );
   }
 
   final check4 = PreSendCheckItem(
     id: PreSendCheckId.commercialDisclosures,
     label: en
-        ? '4. Commercial evidence, checklists & mandatory disclosures'
-        : '4. Evidência comercial, checklists e divulgações obrigatórias',
+        ? '4. Quality checklist & required notices'
+        : '4. Qualidade e avisos obrigatórios preenchidos',
     passed: gatesOk,
     detail: gatesOk
         ? (en
-              ? 'Relevance, editorial checklist, conditions, and disclosures compliant.'
-              : 'Relevância, checklist editorial, condições e divulgações em conformidade.')
+              ? 'Checklists, store terms, and reader notices are complete.'
+              : 'Revisão, condições da loja e avisos ao público estão completos.')
         : (en
-              ? 'Pending: ${missingDetails.join(', ')}.'
-              : 'Pendente: ${missingDetails.join(', ')}.'),
+              ? 'Needs attention: ${missingDetails.join(', ')}.'
+              : 'Falta: ${missingDetails.join(', ')}.'),
   );
 
   // 5. Risk classification & sensitive topic individual gate
@@ -258,24 +258,24 @@ PreSendEvaluation evaluateContentPreSendChecks(
   final check5 = PreSendCheckItem(
     id: PreSendCheckId.riskCompliance,
     label: en
-        ? '5. Risk classification & sensitive-topic safeguard'
-        : '5. Classificação de risco e trava para temas sensíveis',
+        ? '5. Safety check & sensitive topic review'
+        : '5. Segurança e temas delicados conferidos',
     passed: riskOk,
     detail: item.unclassifiedRiskFlag
         ? (en
-              ? 'Blocked: item flagged with unclassified risk.'
-              : 'Bloqueado: item marcado com risco não classificado.')
+              ? 'Blocked: marked with an unreviewed risk.'
+              : 'Bloqueado: marcado com risco pendente de análise.')
         : (hasSensitiveTopic && auth?.type != AuthorizationType.individual)
         ? (en
-              ? 'Sensitive topic (${item.sensitiveTopic.wire}) requires individual human authorization.'
-              : 'Tema sensível (${item.sensitiveTopic.wire}) exige autorização individual humana.')
+              ? 'Sensitive topic (${item.sensitiveTopic.wire}) requires your individual approval.'
+              : 'Tema delicado (${item.sensitiveTopic.wire}) exige sua aprovação individual.')
         : hasSensitiveTopic
         ? (en
-              ? 'Sensitive topic (${item.sensitiveTopic.wire}) has individual authorization recorded.'
-              : 'Tema sensível (${item.sensitiveTopic.wire}) com autorização individual registrada.')
+              ? 'Sensitive topic (${item.sensitiveTopic.wire}) approved by you.'
+              : 'Tema delicado (${item.sensitiveTopic.wire}) aprovado individualmente.')
         : (en
-              ? 'No unclassified risk flags.'
-              : 'Sem sinalizadores de risco não classificado.'),
+              ? 'No safety warnings flagged.'
+              : 'Nenhum alerta de risco pendente.'),
   );
 
   // 6. SystemControl ACTIVE + Automated Publishing + Environment visibility gate
@@ -296,24 +296,24 @@ PreSendEvaluation evaluateContentPreSendChecks(
   final check6 = PreSendCheckItem(
     id: PreSendCheckId.systemControlPhase,
     label: en
-        ? '6. Stop All inactive, automated publishing enabled & environment visibility'
-        : '6. Stop All inativo, publicação automática habilitada e visibilidade permitida',
+        ? '6. Sending enabled & safe visibility chosen'
+        : '6. Envios liberados e visibilidade segura',
     passed: sysOk,
     detail: systemControl.state == SystemControlStatus.halted
         ? (en
-              ? 'System halted (${systemControl.reason}).'
-              : 'Sistema interrompido (${systemControl.reason}).')
+              ? 'Vyron is paused (${systemControl.reason}).'
+              : 'Vyron pausado (${systemControl.reason}).')
         : !systemControl.publishingEnabled
         ? (en
-              ? 'Automated publishing disabled (safe mode).'
-              : 'Publicação automática desligada (modo seguro).')
+              ? 'Auto-publishing is turned off (safe review mode).'
+              : 'Envio automático desligado (modo seguro de revisão).')
         : !phaseOk
         ? (en
-              ? 'Public visibility is blocked in the private environment (only private/unlisted allowed).'
-              : 'Visibilidade pública bloqueada no ambiente privado (apenas privado ou não listado).')
+              ? 'Public visibility is locked in this mode (use Private or Unlisted).'
+              : 'Visibilidade pública bloqueada neste modo (use Privado ou Não listado).')
         : (en
-              ? 'System active · Visibility "$visLabel" allowed.'
-              : "Sistema ativo · Visibilidade '$visLabel' permitida."),
+              ? 'Ready · Visibility "$visLabel" allowed.'
+              : "Liberado · Visibilidade '$visLabel' permitida."),
   );
 
   final checks = [check1, check2, check3, check4, check5, check6];
