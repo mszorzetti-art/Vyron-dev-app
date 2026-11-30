@@ -1070,23 +1070,23 @@ const Map<String, String> ptBR = {
   'overview.intel.confidenceHigh': 'Leitura completa · {period}',
   'overview.intel.confidenceLimited': 'Leitura parcial · {period}',
   'overview.intel.confidenceLow': 'Poucos dados',
-  'overview.attention.sectionTitle': 'O que precisa de mim',
+  'overview.attention.sectionTitle': 'Precisa de você',
   'overview.attention.countLabel': '{count} pendente(s)',
   'overview.working.title': 'O que o Vyron está fazendo',
   'overview.working.automationsRow': '{running} automação(ões) rodando agora',
   'overview.working.automationsPaused': 'Automações paradas no momento',
-  'overview.working.contentRow': '{count} conteúdo(s) sendo preparado(s)',
+  'overview.working.contentRow': 'Preparando {count} conteúdo(s)',
   'overview.working.productsRow': '{count} produto(s) novo(s) na fila',
   'overview.working.idleRow': 'Tudo tranquilo — nenhuma fila parada',
-  'overview.actions.title': 'Principais ações',
+  'overview.actions.title': 'Acesso rápido',
   'overview.actions.products': 'Avaliar produtos',
   'overview.actions.content': 'Abrir conteúdos',
   'overview.actions.finance': 'Abrir finanças',
-  'overview.activity.conciseTitle': 'Últimas coisas que aconteceram',
+  'overview.activity.conciseTitle': 'Últimas novidades',
   'overview.activity.empty': 'Nada registrado recentemente nesse filtro.',
   'overview.explore.title': 'Gráficos e números por marca',
   'overview.explore.subtitle':
-      'Evolução das vendas, comparação entre marcas e detalhes',
+      'Evolução ao longo do tempo e comparativo por marca (opcional)',
   'startup.tagline': 'Inteligência para o seu negócio',
   'startup.preparing': 'Abrindo seu espaço...',
   'nav.more.backToMore': 'Voltar para Mais',
@@ -1162,15 +1162,69 @@ const Map<String, String> ptBR = {
   'notifications.os.settingsPackageHint':
       'Se abrir a tela de configurações do Android, procure por "{app}" e ligue Notificações.',
   'overview.miniNav.aria': 'Atalhos das seções do início',
-  'overview.miniNav.status': 'Situação',
-  'overview.miniNav.attention': 'Pendências',
-  'overview.miniNav.working': 'Andamento',
-  'overview.miniNav.results': 'Resultado',
-  'overview.miniNav.actions': 'Ações',
+  'overview.miniNav.status': 'Resumo',
+  'overview.miniNav.attention': 'Atenção',
+  'overview.miniNav.working': 'Atividade',
+  'overview.miniNav.results': 'Dinheiro',
+  'overview.miniNav.actions': 'Acesso',
   'overview.summary.costsOut': 'Custos e saídas',
   'overview.summary.projectionIsolated':
       'Estimativa futura separada: {amount} (não entra no caixa)',
   'overview.actions.reviewContent': 'Revisar conteúdos',
   'overview.actions.calmNote':
       'Sem ações urgentes agora — acesse qualquer área quando quiser.',
+  'overview.scopeSummary': 'Mostrando: {scope} · {period} · {currency}',
+  'overview.scopeChange': 'Alterar',
+  'overview.scopeSheetTitle': 'Filtros do Início',
+  'overview.scopeSheetSubtitle':
+      'Escolha a marca, o período e a moeda exibidos no resumo.',
+  'overview.scopeCurrencyLabel': 'Moeda de exibição',
+  'overview.period.d7': 'Últimos 7 dias',
+  'overview.period.d30': 'Últimos 30 dias',
+  'overview.period.d90': 'Últimos 90 dias',
+  'overview.period.m12': 'Últimos 12 meses',
+  'overview.status.badge.nodata': 'Sem registros',
+  'overview.status.badge.halted': 'Sistema pausado',
+  'overview.status.badge.runningAttention':
+      'Automações rodando · com pendências',
+  'overview.status.badge.pausedAttention':
+      'Automações paradas · com pendências',
+  'overview.status.badge.pausedClean': 'Aplicativo pronto · Automações paradas',
+  'overview.status.badge.healthy': 'Sistema ativo · Automações rodando',
+  'overview.status.badge.ready': 'Sistema ativo · Sem pendências',
+  'overview.status.headline.attentionOne': '1 coisa precisa da sua atenção',
+  'overview.status.headline.attentionMany':
+      '{count} coisas precisam da sua atenção',
+  'overview.status.headline.pausedClean': 'Algumas atividades estão pausadas',
+  'overview.status.headline.allGood': 'Tudo está funcionando normalmente',
+  'overview.status.desc.errorPaused':
+      'As automações estão paradas e há um aviso importante aguardando você.',
+  'overview.status.desc.errorRunning':
+      '{running} automação(ões) em execução, mas há um aviso para verificar.',
+  'overview.status.desc.runningAttention':
+      'O sistema está ativo com {running} automação(ões) rodando, mas há decisões pendentes.',
+  'overview.status.desc.pausedAttention':
+      'O aplicativo está pronto, mas as automações estão paradas e há pendências para você.',
+  'overview.status.desc.pausedClean':
+      'O aplicativo está disponível e sem pendências, mas nenhuma automação está rodando agora.',
+  'overview.status.desc.allGoodRunning':
+      '{running} automação(ões) em execução e nenhuma pendência esperando você.',
+  'overview.status.desc.allGoodQuiet':
+      'Nenhuma pendência ou bloqueio esperando você neste momento.',
+  'overview.status.cta.viewAutomations': 'Abrir automações',
+  'overview.summary.currentCashTitle': 'Caixa atual',
+  'overview.summary.currentCashExplain':
+      'Dinheiro já recebido menos despesas pagas',
+  'overview.summary.receivedLabel': 'Recebido',
+  'overview.summary.expensesLabel': 'Despesas pagas',
+  'overview.summary.noEntries': 'Sem lançamentos financeiros neste filtro.',
+  'overview.summary.moreDetailsShow': 'Ver confirmados, a receber e estimativas',
+  'overview.summary.moreDetailsHide': 'Ocultar outros valores',
+  'overview.working.monitoringChannels':
+      'Acompanhando {count} canal(is) conectado(s)',
+  'overview.actions.usefulTitle': 'Acesso rápido',
+  'overview.actions.analytics': 'Ver resultados e gráficos',
+  'overview.safeguards.stopAllHint':
+      'Pausa de emergência: segure para interromper todas as automações e envios após confirmação.',
+  'overview.testDataIncluded': 'Incluindo dados de teste',
 };

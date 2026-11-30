@@ -268,14 +268,22 @@ void main() {
         await tester.pumpWidget(_buildAuthorizedApp());
         await tester.pumpAndSettle();
 
-        expect(find.text('Em caixa (já recebido)'), findsOneWidget);
-        expect(find.text('Vendas confirmadas'), findsOneWidget);
-        expect(find.text('Aguardando confirmação'), findsOneWidget);
+        expect(find.text('Caixa atual'), findsOneWidget);
+        expect(find.text('Precisa de você'), findsOneWidget);
         expect(find.byKey(const Key('overview-intelligence-hero')), findsOneWidget);
         expect(find.byKey(const Key('overview-working-panel')), findsOneWidget);
         expect(find.byKey(const Key('overview-actions-panel')), findsOneWidget);
         expect(find.text('O que o Vyron está fazendo'), findsOneWidget);
-        expect(find.text('Principais ações'), findsOneWidget);
+        expect(find.text('Acesso rápido'), findsOneWidget);
+        // STOP ALL does not compete with daily actions until safeguards are expanded
+        expect(find.text('Segurar para STOP ALL'), findsNothing);
+
+        final safeguards = find.byKey(
+          const Key('overview-safeguards-disclosure'),
+        );
+        await tester.ensureVisible(safeguards);
+        await tester.tap(safeguards);
+        await tester.pumpAndSettle();
         expect(find.text('Segurar para STOP ALL'), findsOneWidget);
 
         // No legacy corporate/technical jargon on Home
@@ -302,8 +310,17 @@ void main() {
         expect(find.text('Content'), findsOneWidget);
         expect(find.text('Finance'), findsOneWidget);
         expect(find.text('More'), findsOneWidget);
+        expect(find.text('Current cash'), findsOneWidget);
         expect(find.text('What Vyron is doing'), findsOneWidget);
-        expect(find.text('Quick actions'), findsOneWidget);
+        expect(find.text('Quick access'), findsOneWidget);
+        expect(find.text('Hold for STOP ALL'), findsNothing);
+
+        final safeguards = find.byKey(
+          const Key('overview-safeguards-disclosure'),
+        );
+        await tester.ensureVisible(safeguards);
+        await tester.tap(safeguards);
+        await tester.pumpAndSettle();
         expect(find.text('Hold for STOP ALL'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('vyron-bottom-nav-more')));

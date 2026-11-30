@@ -310,7 +310,8 @@ OverviewIntelligenceReport computeOverviewIntelligence(
       : (orphanedJobs.isNotEmpty ||
             agentErrors.isNotEmpty ||
             agentApprovalsCount > 0 ||
-            pendingHashContents.isNotEmpty)
+            pendingHashContents.isNotEmpty ||
+            candidateProducts.isNotEmpty)
       ? VyronOpsHealthState.attention
       : (scopedAutomations.isNotEmpty && runningAgentsCount == 0)
       ? VyronOpsHealthState.paused

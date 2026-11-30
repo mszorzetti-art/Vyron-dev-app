@@ -1074,18 +1074,18 @@ const Map<String, String> enUS = {
   'overview.working.title': 'What Vyron is doing',
   'overview.working.automationsRow': '{running} automation(s) running now',
   'overview.working.automationsPaused': 'Automations paused right now',
-  'overview.working.contentRow': '{count} content piece(s) in progress',
+  'overview.working.contentRow': 'Preparing {count} content piece(s)',
   'overview.working.productsRow': '{count} new product(s) in queue',
   'overview.working.idleRow': 'All quiet — no pending queues',
-  'overview.actions.title': 'Quick actions',
+  'overview.actions.title': 'Quick access',
   'overview.actions.products': 'Evaluate products',
   'overview.actions.content': 'Open content',
   'overview.actions.finance': 'Open finance',
-  'overview.activity.conciseTitle': 'Recent activity',
+  'overview.activity.conciseTitle': 'Latest updates',
   'overview.activity.empty': 'Nothing recorded recently in this filter.',
   'overview.explore.title': 'Charts & brand breakdown',
   'overview.explore.subtitle':
-      'Sales trend, brand comparison, and details',
+      'Trends over time and brand comparison (optional)',
   'startup.tagline': 'Intelligence for your business',
   'startup.preparing': 'Opening your workspace...',
   'nav.more.backToMore': 'Back to More',
@@ -1161,15 +1161,68 @@ const Map<String, String> enUS = {
   'notifications.os.settingsPackageHint':
       'If Android settings open, find "{app}" and turn Notifications on.',
   'overview.miniNav.aria': 'Home section shortcuts',
-  'overview.miniNav.status': 'Status',
-  'overview.miniNav.attention': 'Pending',
-  'overview.miniNav.working': 'Running',
-  'overview.miniNav.results': 'Results',
-  'overview.miniNav.actions': 'Actions',
+  'overview.miniNav.status': 'Summary',
+  'overview.miniNav.attention': 'Attention',
+  'overview.miniNav.working': 'Activity',
+  'overview.miniNav.results': 'Money',
+  'overview.miniNav.actions': 'Access',
   'overview.summary.costsOut': 'Costs & out',
   'overview.summary.projectionIsolated':
       'Separate future estimate: {amount} (not counted as cash)',
   'overview.actions.reviewContent': 'Review content',
   'overview.actions.calmNote':
       'No urgent actions right now — jump to any area whenever you want.',
+  'overview.scopeSummary': 'Showing: {scope} · {period} · {currency}',
+  'overview.scopeChange': 'Change',
+  'overview.scopeSheetTitle': 'Home filters',
+  'overview.scopeSheetSubtitle':
+      'Choose the brand, period, and currency shown on Home.',
+  'overview.scopeCurrencyLabel': 'Display currency',
+  'overview.period.d7': 'Last 7 days',
+  'overview.period.d30': 'Last 30 days',
+  'overview.period.d90': 'Last 90 days',
+  'overview.period.m12': 'Last 12 months',
+  'overview.status.badge.nodata': 'No records',
+  'overview.status.badge.halted': 'System paused',
+  'overview.status.badge.runningAttention':
+      'Automations running · items pending',
+  'overview.status.badge.pausedAttention':
+      'Automations paused · items pending',
+  'overview.status.badge.pausedClean': 'App ready · Automations paused',
+  'overview.status.badge.healthy': 'System active · Automations running',
+  'overview.status.badge.ready': 'System active · All clear',
+  'overview.status.headline.attentionOne': '1 item needs your attention',
+  'overview.status.headline.attentionMany': '{count} items need your attention',
+  'overview.status.headline.pausedClean': 'Some activities are paused',
+  'overview.status.headline.allGood': 'Everything is working normally',
+  'overview.status.desc.errorPaused':
+      'Automations are paused and an alert is waiting for you.',
+  'overview.status.desc.errorRunning':
+      '{running} automation(s) running, with an alert to review.',
+  'overview.status.desc.runningAttention':
+      'The system is active with {running} automation(s) running, but decisions are pending.',
+  'overview.status.desc.pausedAttention':
+      'The app is ready, but automations are paused and items need your review.',
+  'overview.status.desc.pausedClean':
+      'The app is ready with no pending items, but no automations are running right now.',
+  'overview.status.desc.allGoodRunning':
+      '{running} automation(s) running and no pending items waiting on you.',
+  'overview.status.desc.allGoodQuiet':
+      'No pending items or blockers waiting on you right now.',
+  'overview.status.cta.viewAutomations': 'Open automations',
+  'overview.summary.currentCashTitle': 'Current cash',
+  'overview.summary.currentCashExplain':
+      'Money already received minus paid expenses',
+  'overview.summary.receivedLabel': 'Received',
+  'overview.summary.expensesLabel': 'Paid expenses',
+  'overview.summary.noEntries': 'No financial entries in this filter.',
+  'overview.summary.moreDetailsShow': 'View confirmed, pending, and estimates',
+  'overview.summary.moreDetailsHide': 'Hide other amounts',
+  'overview.working.monitoringChannels':
+      'Monitoring {count} connected channel(s)',
+  'overview.actions.usefulTitle': 'Quick access',
+  'overview.actions.analytics': 'View results & charts',
+  'overview.safeguards.stopAllHint':
+      'Emergency pause: press and hold to pause all automations and sends after confirmation.',
+  'overview.testDataIncluded': 'Including test data',
 };

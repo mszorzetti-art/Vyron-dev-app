@@ -188,6 +188,7 @@ void main() {
           language: UiLanguage.enUS,
         );
 
+        expect(report.healthState, VyronOpsHealthState.attention);
         expect(report.spotlightKind, VyronIntelligenceKind.candidateProducts);
         expect(report.candidateProductsCount, 1);
         expect(report.tone, VyronIntelligenceTone.cobalt);

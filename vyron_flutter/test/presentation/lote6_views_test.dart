@@ -50,7 +50,16 @@ void main() {
           find.byKey(const Key('overview-intelligence-hero')),
           findsOneWidget,
         );
-        expect(find.text('Em caixa (já recebido)'), findsOneWidget);
+        expect(find.text('Caixa atual'), findsOneWidget);
+        expect(find.textContaining('Recebido'), findsOneWidget);
+        expect(find.textContaining('Despesas pagas'), findsOneWidget);
+
+        final financeDetailsToggle = find.byKey(
+          const Key('overview-finance-details-toggle'),
+        );
+        await tester.ensureVisible(financeDetailsToggle);
+        await tester.tap(financeDetailsToggle);
+        await tester.pumpAndSettle();
         expect(find.text('Vendas confirmadas'), findsOneWidget);
         expect(find.text('Aguardando confirmação'), findsOneWidget);
 
@@ -67,6 +76,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Abrir marca'), findsOneWidget);
+
+        final safeguardsDisclosure = find.byKey(
+          const Key('overview-safeguards-disclosure'),
+        );
+        await tester.ensureVisible(safeguardsDisclosure);
+        await tester.tap(safeguardsDisclosure);
+        await tester.pumpAndSettle();
 
         final quickHalt = find.byKey(const Key('overview-quick-halt-btn'));
         await tester.ensureVisible(quickHalt);
@@ -102,7 +118,7 @@ void main() {
         find.byKey(const Key('overview-intelligence-hero')),
         findsOneWidget,
       );
-      expect(find.text('Em caixa (já recebido)'), findsOneWidget);
+      expect(find.text('Caixa atual'), findsOneWidget);
     });
 
     testWidgets(

@@ -143,7 +143,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('vyron-halted-banner')), findsNothing);
 
-        // Fluxo completo via quick halt do Início -> Etapa 2 -> Etapa 3 -> Confirmar
+        // Fluxo completo via quick halt do Início (em Segurança e funcionamento) -> Etapa 2 -> Etapa 3 -> Confirmar
+        final safeguards = find.byKey(
+          const Key('overview-safeguards-disclosure'),
+        );
+        await tester.ensureVisible(safeguards);
+        await tester.tap(safeguards);
+        await tester.pumpAndSettle();
+
         final quickHalt = find.byKey(const Key('overview-quick-halt-btn'));
         await _holdToOpenStopAll(tester, quickHalt);
         await tester.tap(find.byKey(const Key('vyron-halt-preset-strategy')));

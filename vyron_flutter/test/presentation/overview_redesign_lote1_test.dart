@@ -51,10 +51,34 @@ Widget _buildOverviewTestApp({
   );
 }
 
+VyronState _cleanCalmState(
+  VyronState s, {
+  AgentRunState agentState = AgentRunState.running,
+}) {
+  return s.copyWith(
+    products: s.products
+        .where((p) => p.status != ProductStatus.candidate)
+        .toList(),
+    contents: s.contents
+        .where((c) => c.status == ContentStatus.published)
+        .toList(),
+    automations: s.automations
+        .map(
+          (a) => a.copyWith(
+            state: agentState,
+            pendingApprovalCount: 0,
+            clearPendingSummary: true,
+          ),
+        )
+        .toList(),
+    jobRuns: const [],
+  );
+}
+
 void main() {
   group('Lote 1 — Redesign Profundo do Dashboard (Início)', () {
     testWidgets(
-      'renderiza hierarquia das 5 seções, mini-menu discreto, projeção isolada e disclosures recolhidos em mobile e desktop',
+      'apresenta hierarquia limpa sem contradições, Caixa atual como destaque único e sem duplicar pendências em mobile e desktop',
       (tester) async {
         for (final size in const [Size(390, 844), Size(1280, 800)]) {
           tester.view.physicalSize = size;
@@ -64,10 +88,18 @@ void main() {
           await tester.pumpWidget(_buildOverviewTestApp());
           await tester.pumpAndSettle();
 
-          // 5 core sections + mini-menu
+          // Ambiguous standalone "Ativo" badge removed from Overview header
+          expect(find.text('Ativo'), findsNothing);
+          expect(find.byKey(const Key('overview-scope-chip')), findsOneWidget);
           expect(find.byKey(const Key('overview-mini-menu')), findsOneWidget);
+
+          // Core sections
           expect(
             find.byKey(const Key('overview-intelligence-hero')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('overview-results-panel')),
             findsOneWidget,
           );
           expect(
@@ -79,16 +111,55 @@ void main() {
             findsOneWidget,
           );
           expect(
-            find.byKey(const Key('overview-results-panel')),
-            findsOneWidget,
-          );
-          expect(
             find.byKey(const Key('overview-actions-panel')),
             findsOneWidget,
           );
 
-          // Plain-language financial separation + isolated future projection
-          expect(find.text('Em caixa (já recebido)'), findsOneWidget);
+          // Non-contradictory status when real pending items & automation error exist
+          expect(
+            find.text('Tudo está funcionando normalmente'),
+            findsNothing,
+          );
+          expect(
+            find.text('5 coisas precisam da sua atenção'),
+            findsOneWidget,
+          );
+          expect(find.text('5 pendente(s)'), findsOneWidget);
+
+          // Acesso rápido must NOT duplicate pending actions or STOP ALL
+          final quickAccessPanel = find.byKey(
+            const Key('overview-actions-panel'),
+          );
+          expect(
+            find.descendant(
+              of: quickAccessPanel,
+              matching: find.text('Revisar conteúdos'),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: quickAccessPanel,
+              matching: find.text('Avaliar produtos'),
+            ),
+            findsNothing,
+          );
+          expect(find.byKey(const Key('overview-quick-halt-btn')), findsNothing);
+
+          // Single primary financial highlight: Caixa atual + Recebido + Despesas pagas
+          expect(find.text('Caixa atual'), findsOneWidget);
+          expect(find.textContaining('Recebido'), findsOneWidget);
+          expect(find.textContaining('Despesas pagas'), findsOneWidget);
+          expect(find.text('Vendas confirmadas'), findsNothing);
+          expect(find.text('Aguardando confirmação'), findsNothing);
+
+          // Expanding inline finance details reveals confirmed/pending/projection strictly separated
+          final financeToggle = find.byKey(
+            const Key('overview-finance-details-toggle'),
+          );
+          await tester.ensureVisible(financeToggle);
+          await tester.tap(financeToggle);
+          await tester.pumpAndSettle();
           expect(find.text('Vendas confirmadas'), findsOneWidget);
           expect(find.text('Aguardando confirmação'), findsOneWidget);
           expect(
@@ -96,19 +167,11 @@ void main() {
             findsOneWidget,
           );
 
-          // Secondary charts and system safeguards collapsed by default on both mobile & desktop
-          expect(
-            find.byKey(const Key('overview-explore-disclosure')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('overview-safeguards-disclosure')),
-            findsOneWidget,
-          );
+          // Secondary disclosures collapsed by default
           expect(find.text('Evolução de vendas e caixa'), findsNothing);
           expect(find.text('O que já funciona'), findsNothing);
 
-          // Forbidden technical jargon must never appear on the Home dashboard
+          // No forbidden technical jargon on Home
           for (final forbidden in const [
             'System Control',
             'Controle do Sistema',
@@ -122,6 +185,8 @@ void main() {
             'Performance Metrics',
             'Métricas de Performance',
             'KPI',
+            'SHA-256',
+            'score-6.1',
           ]) {
             expect(find.textContaining(forbidden), findsNothing);
           }
@@ -131,44 +196,34 @@ void main() {
     );
 
     testWidgets(
-      'mini-menu navega até seções da tela e respeita viewports estreitos (360x780) e paisagem (844x390)',
+      'mini-menu de 4 atalhos navega sem truncamento em mobile estreito (360x780), paisagem (844x390) e com insets Android',
       (tester) async {
         for (final size in const [Size(360, 780), Size(844, 390)]) {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1.0;
-          addTearDown(tester.view.resetPhysicalSize);
+          tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 48);
+          tester.view.padding = const FakeViewPadding(top: 24, bottom: 48);
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetViewPadding();
+            tester.view.resetPadding();
+          });
 
           await tester.pumpWidget(_buildOverviewTestApp());
           await tester.pumpAndSettle();
 
-          expect(
-            find.byKey(const Key('overview-mini-nav-status')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('overview-mini-nav-attention')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('overview-mini-nav-working')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('overview-mini-nav-results')),
-            findsOneWidget,
-          );
-          expect(
-            find.byKey(const Key('overview-mini-nav-actions')),
-            findsOneWidget,
-          );
+          expect(find.text('Resumo'), findsOneWidget);
+          expect(find.text('Dinheiro'), findsOneWidget);
+          expect(find.text('Atenção'), findsOneWidget);
+          expect(find.text('Atividade'), findsOneWidget);
 
-          final actionsNav = find.byKey(const Key('overview-mini-nav-actions'));
-          await tester.ensureVisible(actionsNav);
-          await tester.tap(actionsNav);
+          final workNav = find.byKey(const Key('overview-mini-nav-working'));
+          await tester.ensureVisible(workNav);
+          await tester.tap(workNav);
           await tester.pumpAndSettle();
 
           expect(
-            find.byKey(const Key('overview-quick-halt-btn')),
+            find.byKey(const Key('overview-working-panel')),
             findsOneWidget,
           );
           expect(tester.takeException(), isNull);
@@ -177,70 +232,93 @@ void main() {
     );
 
     testWidgets(
-      'exibe estado calmo quando não há pendências (ativo e automações paradas)',
+      'distingue corretamente estado normal ativo, automações pausadas sem pendências e estado sem dados/atividades',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
+        // 1. Normal active running with zero pending items
         await tester.pumpWidget(
           _buildOverviewTestApp(
-            transform: (s) => s.copyWith(
-              products: s.products
-                  .where((p) => p.status != ProductStatus.candidate)
-                  .toList(),
-              contents: s.contents
-                  .where((c) => c.status == ContentStatus.published)
-                  .toList(),
-              automations: s.automations
-                  .map(
-                    (a) => a.copyWith(
-                      state: AgentRunState.running,
-                      pendingApprovalCount: 0,
-                    ),
-                  )
-                  .toList(),
-              jobRuns: const [],
-            ),
+            transform: (s) => _cleanCalmState(s, agentState: AgentRunState.running),
           ),
         );
         await tester.pumpAndSettle();
-
+        expect(find.text('Tudo está funcionando normalmente'), findsOneWidget);
+        expect(
+          find.text('Sistema ativo · Automações rodando'),
+          findsOneWidget,
+        );
         expect(find.byKey(const Key('overview-attention-calm')), findsOneWidget);
         expect(find.text('Tudo em ordem por aqui'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
+        // 2. Automations paused without pending items (must NOT look like running)
         await tester.pumpWidget(
           _buildOverviewTestApp(
-            transform: (s) => s.copyWith(
-              products: s.products
-                  .where((p) => p.status != ProductStatus.candidate)
-                  .toList(),
-              contents: s.contents
-                  .where((c) => c.status == ContentStatus.published)
-                  .toList(),
-              automations: s.automations
-                  .map(
-                    (a) => a.copyWith(
-                      state: AgentRunState.idle,
-                      pendingApprovalCount: 0,
-                    ),
-                  )
-                  .toList(),
-              jobRuns: const [],
+            transform: (s) => _cleanCalmState(s, agentState: AgentRunState.idle),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Algumas atividades estão pausadas'), findsOneWidget);
+        expect(
+          find.text('Aplicativo pronto · Automações paradas'),
+          findsOneWidget,
+        );
+        expect(find.text('Tudo está funcionando normalmente'), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        // 3. Empty finance & empty activities state (truthful, no fabricated entries)
+        await tester.pumpWidget(
+          _buildOverviewTestApp(
+            transform: (s) => _cleanCalmState(s).copyWith(
+              financeEntries: const [],
+              activities: const [],
             ),
           ),
         );
         await tester.pumpAndSettle();
-
-        expect(find.byKey(const Key('overview-attention-calm')), findsOneWidget);
-        expect(find.text('Automações paradas'), findsOneWidget);
+        expect(
+          find.text('Sem lançamentos financeiros neste filtro.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Nada registrado recentemente nesse filtro.'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       },
     );
 
     testWidgets(
-      'exibe estado pausado por segurança com botão Liberar e retomar quando halted',
+      'filtro do Início permite trocar marca, período e moeda com atualização imediata',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(_buildOverviewTestApp());
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('Todas as marcas'), findsOneWidget);
+        expect(find.textContaining('Últimos 30 dias'), findsOneWidget);
+        expect(find.textContaining('BRL'), findsWidgets);
+
+        await tester.tap(find.byKey(const Key('overview-scope-chip')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Filtros do Início'), findsOneWidget);
+        await tester.tap(find.text('USD'));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('USD'), findsWidgets);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'estado halted exibe segurança expandida com Liberar e retomar e idioma inglês/tema claro funciona sem erros',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
@@ -264,15 +342,6 @@ void main() {
           findsOneWidget,
         );
         expect(tester.takeException(), isNull);
-      },
-    );
-
-    testWidgets(
-      'renderiza tema claro e idioma inglês sem erros ou jargões técnicos',
-      (tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
 
         await tester.pumpWidget(
           _buildOverviewTestApp(
@@ -283,15 +352,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Overall status'), findsOneWidget);
+        expect(find.text('Current cash'), findsOneWidget);
         expect(find.text('Needs your attention'), findsOneWidget);
         expect(find.text('What Vyron is doing'), findsOneWidget);
-        expect(find.text('Business results'), findsOneWidget);
-        expect(find.text('Quick actions'), findsOneWidget);
-        expect(find.text('In cash (already received)'), findsOneWidget);
-        expect(
-          find.textContaining('Separate future estimate:'),
-          findsOneWidget,
-        );
+        expect(find.text('Quick access'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
